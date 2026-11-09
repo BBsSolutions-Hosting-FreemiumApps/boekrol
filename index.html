@@ -194,27 +194,27 @@
             border-radius: 6px;
             overflow: hidden;
             /* Cilindrische 3D belichting + dynamisch roterende houtnerf */
-            background-color: #3d2110;
+            background-color: #6d482a;
             background-image: 
                 /* 3D Cilinder schaduw & glans */
                 linear-gradient(90deg, 
-                    rgba(10, 5, 2, 0.92) 0%, 
-                    rgba(45, 22, 9, 0.55) 18%, 
-                    rgba(255, 205, 148, 0.22) 38%, 
-                    rgba(255, 224, 180, 0.34) 47%, 
-                    rgba(120, 62, 26, 0.15) 64%, 
-                    rgba(25, 11, 4, 0.78) 86%, 
-                    rgba(8, 3, 1, 0.96) 100%
+                    rgba(40, 20, 10, 0.92) 0%, 
+                    rgba(85, 45, 25, 0.55) 18%, 
+                    rgba(255, 220, 178, 0.28) 38%, 
+                    rgba(255, 235, 200, 0.42) 47%, 
+                    rgba(150, 85, 45, 0.22) 64%, 
+                    rgba(55, 25, 15, 0.78) 86%, 
+                    rgba(30, 15, 8, 0.96) 100%
                 ),
                 /* Houtnerf patroon dat verschuift tijdens het scrollen */
                 repeating-linear-gradient(
                     90deg,
-                    #3b1e0e 0px,
-                    #542c15 6px,
-                    #2d1609 11px,
-                    #66371b 18px,
-                    #432310 24px,
-                    #291408 30px
+                    #5a351e 0px,
+                    #744c2c 6px,
+                    #4d2a18 11px,
+                    #86522f 18px,
+                    #653a20 24px,
+                    #4a2816 30px
                 ),
                 repeating-linear-gradient(
                     0deg,
@@ -225,11 +225,11 @@
                 );
             background-size: 100% 100%, 60px 100%, 100% 120px;
             box-shadow: 
-                inset 0 12px 18px rgba(0,0,0,0.75),
-                inset 0 -12px 18px rgba(0,0,0,0.75),
-                0 0 25px rgba(0,0,0,0.9);
-            border-left: 1px solid #1a0c05;
-            border-right: 1px solid #1a0c05;
+                inset 0 12px 18px rgba(0,0,0,0.65),
+                inset 0 -12px 18px rgba(0,0,0,0.65),
+                0 0 25px rgba(0,0,0,0.8);
+            border-left: 1px solid #2a180a;
+            border-right: 1px solid #2a180a;
         }
 
         @media (max-width: 768px) {
@@ -271,25 +271,25 @@
             transition: width 0.08s linear;
             background: 
                 linear-gradient(90deg,
-                    #3a2512 0%,
-                    #78532e 15%,
-                    #c8a471 38%,
-                    #e2c696 52%,
-                    #9c7344 78%,
-                    #301d0d 100%
+                    #5a3d22 0%,
+                    #966f45 15%,
+                    #d4b885 38%,
+                    #e8d4a8 52%,
+                    #b88c52 78%,
+                    #482d18 100%
                 ),
                 repeating-linear-gradient(
                     90deg,
-                    rgba(45, 24, 9, 0.65) 0px,
-                    rgba(235, 206, 158, 0.3) 2px,
-                    rgba(60, 35, 14, 0.7) 4px
+                    rgba(75, 45, 25, 0.65) 0px,
+                    rgba(245, 216, 178, 0.3) 2px,
+                    rgba(90, 55, 30, 0.7) 4px
                 );
             background-blend-mode: multiply;
             border-radius: 4px;
             box-shadow: 
-                inset 0 18px 20px -10px rgba(28, 14, 4, 0.9),
-                inset 0 -18px 20px -10px rgba(28, 14, 4, 0.9),
-                0 6px 18px rgba(0,0,0,0.85);
+                inset 0 18px 20px -10px rgba(58, 34, 18, 0.9),
+                inset 0 -18px 20px -10px rgba(58, 34, 18, 0.9),
+                0 6px 18px rgba(0,0,0,0.75);
             /* Gerafelde boven- en onderrand voor de opgerolde cilinder */
             clip-path: polygon(
                 0% 1%, 15% 0%, 32% 1.5%, 50% 0.2%, 68% 1.4%, 85% 0%, 100% 1%,
@@ -300,13 +300,13 @@
         .roller-left .rolled-parchment-wrap {
             left: 50%;
             width: calc(22px + var(--roll-thickness-left));
-            border-right: 1px solid #2a180a;
+            border-right: 1px solid #4a2816;
         }
 
         .roller-right .rolled-parchment-wrap {
             right: 50%;
             width: calc(22px + var(--roll-thickness-right));
-            border-left: 1px solid #2a180a;
+            border-left: 1px solid #4a2816;
         }
 
         /* ==========================================
