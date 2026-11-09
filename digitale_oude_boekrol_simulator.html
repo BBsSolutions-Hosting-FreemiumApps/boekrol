@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Digitale Oude Boekrol Simulator | Elohim-YHWH Bijbel</title>
+    <!-- Tailwind CSS voor ondersteunende UI en responsive controls -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Authentieke historische en Hebreeuws-geïnspireerde Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@400;700;900&family=Cinzel:wght@400;600;700;800&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,600&family=Frank+Ruhl+Libre:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --scroll-rot-left: 0deg;
+            --scroll-rot-right: 0deg;
+            --scroll-shift-left: 0px;
+            --scroll-shift-right: 0px;
+            --roll-thickness-left: 6px;
+            --roll-thickness-right: 22px;
+            --parchment-font-size: 1.22rem;
+            --parchment-line-height: 1.78;
+            --column-width: 320px;
+            --column-gap: 4rem;
+            --edge-tension-left: 0;
+            --edge-tension-right: 0;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0e0a07;
+            font-family: 'Cormorant Garamond', Georgia, serif;
+            color: #26170c;
+            user-select: none;
+        }
+
+        /* Donkere houten leestafel achtergrond (Scriptorium sfeer) */
+        .scriptorium-desk {
+            position: relative;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background: 
+                radial-gradient(ellipse at 50% 45%, rgba(68, 42, 22, 0.45) 0%, rgba(18, 11, 7, 0.92) 70%, #090604 100%),
+                repeating-linear-gradient(
+                    90deg,
+                    #160d08 0px,
+                    #1c110a 42px,
+                    #130b06 84px,
+                    #1a0f09 126px
+                );
+            box-shadow: inset 0 0 120px rgba(0, 0, 0, 0.95);
+        }
+
+        /* Subtiel kaarslicht halo effect op de tafel */
+        .candle-ambient {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 1;
+            background: radial-gradient(circle at 50% 50%, rgba(255, 185, 95, 0.08) 0%, transparent 65%);
+            animation: candleFlicker 7s ease-in-out infinite alternate;
+        }
+
+        @keyframes candleFlicker {
+            0% { opacity: 0.88; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.02); }
+            100% { opacity: 0.91; transform: scale(0.99); }
+        }
+
+        /* ==========================================
+           HOOFD BOEKROL ASSEMBLAGE (3D PERSPECTIEF)
+           ========================================== */
+        .scroll-stage {
+            position: relative;
+            z-index: 10;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            max-width: 1680px;
+            margin: 0 auto;
+            padding: 0.25rem 1rem;
+            min-height: 0;
+        }
+
+        .scroll-assembly {
+            position: relative;
+            display: flex;
+            align-items: center;
+            width: 100%;
+            height: 100%;
+            max-height: 82vh;
+            filter: drop-shadow(0 28px 40px rgba(0, 0, 0, 0.85));
+        }
+
+        /* ==========================================
+           3D HOUTEN ROLLERS (ATZEI CHAYIM / STOKKEN)
+           ========================================== */
+        .roller-assembly {
+            position: relative;
+            z-index: 30;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 103%;
+            width: 64px;
+            flex-shrink: 0;
+            pointer-events: none;
+        }
+
+        @media (max-width: 768px) {
+            .roller-assembly {
+                width: 40px;
+                height: 101%;
+            }
+        }
+
+        /* Gedraaide houten knoppen / handvatten boven en onder (Finials) */
+        .roller-finial {
+            position: relative;
+            width: 58px;
+            height: 62px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex-shrink: 0;
+            z-index: 35;
+        }
+
+        @media (max-width: 768px) {
+            .roller-finial {
+                width: 38px;
+                height: 44px;
+            }
+        }
+
+        .finial-tip {
+            width: 38%;
+            height: 26%;
+            border-radius: 50% 50% 18% 18%;
+            background: linear-gradient(90deg, #1b0e06 0%, #5c3419 32%, #9a5b30 50%, #3d200e 80%, #160a04 100%);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.7);
+        }
+
+        .finial-disc {
+            width: 96%;
+            height: 28%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #3b2610 0%, #8c622b 22%, #e6c173 46%, #b3843b 65%, #4a3014 90%, #241507 100%);
+            border-top: 1px solid rgba(255, 236, 179, 0.5);
+            border-bottom: 2px solid #1a0d04;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.75);
+        }
+
+        .finial-neck {
+            width: 56%;
+            height: 46%;
+            background: linear-gradient(90deg, #190c05 0%, #4e2b14 30%, #7d4825 48%, #3a1e0d 78%, #140904 100%);
+            box-shadow: inset 0 3px 6px rgba(0,0,0,0.65);
+        }
+
+        .roller-finial.bottom {
+            transform: scaleY(-1);
+        }
+
+        /* De houten cilinder zelf */
+        .roller-shaft-wrapper {
+            position: relative;
+            flex: 1;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .roller-shaft {
+            position: relative;
+            width: 44px;
+            height: 100%;
+            border-radius: 6px;
+            overflow: hidden;
+            /* Cilindrische 3D belichting + dynamisch roterende houtnerf */
+            background-color: #3d2110;
+            background-image: 
+                /* 3D Cilinder schaduw & glans */
+                linear-gradient(90deg, 
+                    rgba(10, 5, 2, 0.92) 0%, 
+                    rgba(45, 22, 9, 0.55) 18%, 
+                    rgba(255, 205, 148, 0.22) 38%, 
+                    rgba(255, 224, 180, 0.34) 47%, 
+                    rgba(120, 62, 26, 0.15) 64%, 
+                    rgba(25, 11, 4, 0.78) 86%, 
+                    rgba(8, 3, 1, 0.96) 100%
+                ),
+                /* Houtnerf patroon dat verschuift tijdens het scrollen */
+                repeating-linear-gradient(
+                    90deg,
+                    #3b1e0e 0px,
+                    #542c15 6px,
+                    #2d1609 11px,
+                    #66371b 18px,
+                    #432310 24px,
+                    #291408 30px
+                ),
+                repeating-linear-gradient(
+                    0deg,
+                    rgba(0,0,0,0.16) 0px,
+                    transparent 28px,
+                    rgba(255,190,120,0.07) 56px,
+                    rgba(0,0,0,0.22) 84px
+                );
+            background-size: 100% 100%, 60px 100%, 100% 120px;
+            box-shadow: 
+                inset 0 12px 18px rgba(0,0,0,0.75),
+                inset 0 -12px 18px rgba(0,0,0,0.75),
+                0 0 25px rgba(0,0,0,0.9);
+            border-left: 1px solid #1a0c05;
+            border-right: 1px solid #1a0c05;
+        }
+
+        @media (max-width: 768px) {
+            .roller-shaft {
+                width: 28px;
+            }
+        }
+
+        .roller-left .roller-shaft {
+            background-position: 0 0, var(--scroll-shift-left) 0, 0 var(--scroll-shift-left);
+        }
+
+        .roller-right .roller-shaft {
+            background-position: 0 0, var(--scroll-shift-right) 0, 0 var(--scroll-shift-right);
+        }
+
+        /* Bronzen/Gouden sierbanden op de houten stokken */
+        .roller-band {
+            position: absolute;
+            left: 0;
+            right: 0;
+            height: 12px;
+            background: linear-gradient(90deg, #2b1b08 0%, #8f6528 24%, #f2d286 46%, #b38338 68%, #2e1d09 100%);
+            border-top: 1px solid rgba(255, 243, 201, 0.6);
+            border-bottom: 1px solid #1b1004;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.6);
+        }
+        .roller-band.band-top { top: 22px; }
+        .roller-band.band-mid { top: 50%; transform: translateY(-50%); height: 8px; opacity: 0.85; }
+        .roller-band.band-bottom { bottom: 22px; }
+
+        /* De opgerolde perkament-laag rondom elke roller (groeit/krimpt dynamisch!) */
+        .rolled-parchment-wrap {
+            position: absolute;
+            top: 4%;
+            bottom: 4%;
+            pointer-events: none;
+            z-index: 25;
+            transition: width 0.08s linear;
+            background: 
+                linear-gradient(90deg,
+                    #3a2512 0%,
+                    #78532e 15%,
+                    #c8a471 38%,
+                    #e2c696 52%,
+                    #9c7344 78%,
+                    #301d0d 100%
+                ),
+                repeating-linear-gradient(
+                    90deg,
+                    rgba(45, 24, 9, 0.65) 0px,
+                    rgba(235, 206, 158, 0.3) 2px,
+                    rgba(60, 35, 14, 0.7) 4px
+                );
+            background-blend-mode: multiply;
+            border-radius: 4px;
+            box-shadow: 
+                inset 0 18px 20px -10px rgba(28, 14, 4, 0.9),
+                inset 0 -18px 20px -10px rgba(28, 14, 4, 0.9),
+                0 6px 18px rgba(0,0,0,0.85);
+            /* Gerafelde boven- en onderrand voor de opgerolde cilinder */
+            clip-path: polygon(
+                0% 1%, 15% 0%, 32% 1.5%, 50% 0.2%, 68% 1.4%, 85% 0%, 100% 1%,
+                100% 99%, 82% 100%, 65% 98.6%, 48% 99.8%, 30% 98.7%, 12% 100%, 0% 99%
+            );
+        }
+
+        .roller-left .rolled-parchment-wrap {
+            left: 50%;
+            width: calc(22px + var(--roll-thickness-left));
+            border-right: 1px solid #2a180a;
+        }
+
+        .roller-right .rolled-parchment-wrap {
+            right: 50%;
+            width: calc(22px + var(--roll-thickness-right));
+            border-left: 1px solid #2a180a;
+        }
+
+        /* ==========================================
+           PERKAMENT LICHAAM (MET GERAFELDE RANDEN)
+           ========================================== */
+        .parchment-frame {
+            position: relative;
+            flex: 1;
+            height: 92%;
+            min-width: 0;
+            margin: 0 -10px;
+            z-index: 20;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Buitenste schaduw die de gerafelde randen volgt */
+        .parchment-shadow-wrap {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            filter: 
+                drop-shadow(0 16px 24px rgba(0, 0, 0, 0.85))
+                drop-shadow(0 2px 4px rgba(20, 9, 2, 0.95));
+        }
+
+        /* Het perkament zelf met authentieke Dode Zee-rol gekartelde/verbrande boven- en onderrand */
+        .parchment-sheet {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            /* Gelaagde perkament/papyrus textuur in CSS */
+            background-color: #dcc394;
+            background-image: 
+                /* Donkere verouderde en licht verbrande boven- en onderrand */
+                linear-gradient(180deg, 
+                    rgba(28, 13, 4, 0.92) 0%, 
+                    rgba(72, 38, 14, 0.65) 2.2%, 
+                    rgba(138, 86, 38, 0.28) 5.5%, 
+                    rgba(220, 195, 148, 0) 14%, 
+                    rgba(220, 195, 148, 0) 86%, 
+                    rgba(138, 86, 38, 0.32) 94.5%, 
+                    rgba(72, 38, 14, 0.7) 97.8%, 
+                    rgba(24, 11, 3, 0.95) 100%
+                ),
+                /* Ouderdomsvlekken en vochtkringen (Foxing) */
+                radial-gradient(circle at 14% 22%, rgba(125, 78, 32, 0.22) 0%, transparent 26%),
+                radial-gradient(circle at 82% 78%, rgba(110, 64, 24, 0.25) 0%, transparent 32%),
+                radial-gradient(circle at 48% 12%, rgba(88, 45, 14, 0.24) 0%, transparent 18%),
+                radial-gradient(circle at 65% 88%, rgba(92, 48, 16, 0.28) 0%, transparent 22%),
+                radial-gradient(ellipse at 50% 50%, rgba(246, 231, 198, 0.55) 0%, rgba(196, 162, 108, 0.35) 100%),
+                /* Subtiele horizontale en verticale papyrus/perkament vezels */
+                repeating-linear-gradient(0deg, rgba(95, 58, 24, 0.045) 0px, transparent 1px, transparent 3px, rgba(95, 58, 24, 0.03) 4px),
+                repeating-linear-gradient(90deg, rgba(115, 72, 30, 0.035) 0px, transparent 2px, transparent 5px, rgba(70, 42, 16, 0.03) 7px);
+            
+            /* Verbrande en diepe sepia gloed langs de randen */
+            box-shadow: 
+                inset 0 22px 32px -8px rgba(32, 15, 4, 0.85),
+                inset 0 -22px 32px -8px rgba(32, 15, 4, 0.88),
+                inset 0 4px 8px rgba(15, 6, 1, 0.95),
+                inset 0 -4px 8px rgba(15, 6, 1, 0.95);
+
+            /* Gedetailleerd CSS clip-path voor eeuwenoude, gerafelde en ingescheurde perkamentranden */
+            clip-path: polygon(
+                0% 1.2%, 2.1% 0.5%, 4.5% 1.4%, 6.8% 0.7%, 8.9% 2.3%, 10.4% 0.6%, 
+                13.2% 1.1%, 16.5% 0.3%, 19.1% 1.6%, 21.8% 0.8%, 24.4% 2.9%, 25.9% 0.9%, 
+                28.7% 0.4%, 31.5% 1.3%, 34.8% 0.6%, 37.2% 1.8%, 40.1% 0.4%, 43.3% 1.2%, 
+                45.6% 3.4%, 46.9% 1.1%, 49.8% 0.3%, 52.7% 1.5%, 55.9% 0.7%, 58.4% 2.1%, 
+                61.2% 0.5%, 64.5% 1.3%, 67.8% 0.4%, 70.4% 2.6%, 72.1% 0.8%, 75.3% 1.4%, 
+                78.6% 0.3%, 81.4% 1.7%, 84.2% 0.7%, 86.9% 2.4%, 88.7% 0.6%, 91.5% 1.3%, 
+                94.3% 0.4%, 97.1% 1.5%, 100% 0.8%,
+                100% 99.1%, 97.6% 98.4%, 95.1% 99.6%, 92.3% 98.2%, 89.8% 99.4%, 87.4% 97.1%, 
+                85.9% 99.2%, 82.8% 99.7%, 79.6% 98.5%, 76.4% 99.4%, 73.8% 98.1%, 71.2% 99.6%, 
+                68.5% 97.6%, 66.9% 99.3%, 63.7% 98.7%, 60.4% 99.8%, 57.2% 98.4%, 54.6% 96.8%, 
+                53.1% 99.1%, 49.9% 99.6%, 46.8% 98.3%, 43.5% 99.5%, 40.7% 98.1%, 37.9% 99.7%, 
+                35.1% 97.8%, 33.4% 99.4%, 30.2% 98.6%, 27.1% 99.7%, 24.3% 98.2%, 21.5% 96.9%, 
+                19.9% 99.3%, 16.8% 98.7%, 13.7% 99.6%, 10.8% 98.3%, 8.1% 99.5%, 5.4% 97.9%, 
+                2.8% 99.4%, 0% 98.8%
+            );
+        }
+
+        /* Inline SVG Korrel & Perkament-reliëf overlay */
+        .parchment-grain-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            z-index: 5;
+            opacity: 0.34;
+            mix-blend-mode: multiply;
+            filter: url(#ancient-parchment-filter);
+        }
+
+        /* Traditionele Hebreeuwse / Torah sieraanduiding & stiksel-lijnen boven/onder */
+        .scroll-guide-lines {
+            position: absolute;
+            inset: 28px 0;
+            pointer-events: none;
+            z-index: 4;
+            border-top: 1px solid rgba(105, 62, 26, 0.28);
+            border-bottom: 1px solid rgba(105, 62, 26, 0.28);
+            background-image: linear-gradient(180deg, rgba(110, 68, 30, 0.09) 1px, transparent 1px);
+            background-size: 100% 2.18rem;
+        }
+
+        /* Optische 3D-kromming waar het perkament links en rechts in de houten rollers rolt */
+        .parchment-curve-left,
+        .parchment-curve-right {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 78px;
+            pointer-events: none;
+            z-index: 15;
+        }
+
+        @media (max-width: 768px) {
+            .parchment-curve-left,
+            .parchment-curve-right {
+                width: 42px;
+            }
+        }
+
+        .parchment-curve-left {
+            left: 0;
+            background: linear-gradient(90deg, 
+                rgba(16, 7, 2, 0.92) 0%, 
+                rgba(48, 24, 8, 0.62) 22%, 
+                rgba(98, 56, 22, 0.24) 48%, 
+                rgba(255, 238, 200, 0.22) 74%, 
+                transparent 100%
+            );
+        }
+
+        .parchment-curve-right {
+            right: 0;
+            background: linear-gradient(270deg, 
+                rgba(16, 7, 2, 0.92) 0%, 
+                rgba(48, 24, 8, 0.62) 22%, 
+                rgba(98, 56, 22, 0.24) 48%, 
+                rgba(255, 238, 200, 0.22) 74%, 
+                transparent 100%
+            );
+        }
+
+        /* Visuele spannings-gloed wanneer het einde of begin van de rol bereikt wordt */
+        .edge-tension-indicator {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 110px;
+            pointer-events: none;
+            z-index: 16;
+            transition: opacity 0.25s ease-out;
+        }
+
+        .edge-tension-left {
+            left: 0;
+            opacity: var(--edge-tension-left);
+            background: radial-gradient(ellipse at left center, rgba(185, 92, 24, 0.48) 0%, transparent 75%);
+        }
+
+        .edge-tension-right {
+            right: 0;
+            opacity: var(--edge-tension-right);
+            background: radial-gradient(ellipse at right center, rgba(185, 92, 24, 0.48) 0%, transparent 75%);
+        }
+
+        /* ==========================================
+           HORIZONTALE MULTI-COLUMN BIJBEL LAY-OUT
+           ========================================== */
+        .scroll-viewport {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            height: 100%;
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding: 3.2rem 4.5rem 2.8rem 4.5rem;
+            cursor: grab;
+            scrollbar-width: none; /* Firefox */
+            -ms-overflow-style: none; /* IE/Edge */
+            scroll-behavior: auto;
+        }
+
+        .scroll-viewport::-webkit-scrollbar {
+            display: none; /* Chrome/Safari */
+        }
+
+        .scroll-viewport.is-dragging {
+            cursor: grabbing;
+        }
+
+        @media (max-width: 768px) {
+            .scroll-viewport {
+                padding: 2.3rem 2.2rem 2.1rem 2.2rem;
+                --column-width: 265px;
+                --column-gap: 2.5rem;
+            }
+        }
+
+        /* De modulaire container <div id="bible-content"> */
+        #bible-content {
+            height: 100%;
+            column-width: var(--column-width);
+            column-gap: var(--column-gap);
+            column-fill: auto;
+            /* Verticale scheidingslijn tussen kolommen zoals gestikte perkamentvellen (Yeri'ot) */
+            column-rule: 1px dashed rgba(102, 60, 24, 0.35);
+            font-size: var(--parchment-font-size);
+            line-height: var(--parchment-line-height);
+            color: #231409;
+            text-align: justify;
+            hyphens: auto;
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Typografie & Historische Opmaak binnen #bible-content */
+        #bible-content .scroll-header-banner {
+            column-span: none;
+            break-inside: avoid;
+            margin-bottom: 1.35rem;
+            padding-bottom: 0.9rem;
+            border-bottom: 2px double rgba(112, 62, 22, 0.55);
+            text-align: center;
+        }
+
+        #bible-content .hebrew-crown {
+            font-family: 'Frank Ruhl Libre', serif;
+            font-size: 1.55rem;
+            letter-spacing: 0.18em;
+            color: #6b2414;
+            display: block;
+            margin-bottom: 0.2rem;
+            font-weight: 700;
+        }
+
+        #bible-content .scroll-book-title {
+            font-family: 'Cinzel Decorative', 'Cinzel', serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #2b1506;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin: 0;
+            line-height: 1.25;
+            text-shadow: 0 1px 0 rgba(255, 240, 205, 0.6);
+        }
+
+        #bible-content .scroll-book-subtitle {
+            font-family: 'Cinzel', serif;
+            font-size: 0.82rem;
+            letter-spacing: 0.16em;
+            color: #6e4423;
+            text-transform: uppercase;
+            margin-top: 0.25rem;
+        }
+
+        #bible-content .section-heading {
+            font-family: 'Cinzel', serif;
+            font-size: 1.02rem;
+            font-weight: 700;
+            color: #6b2414;
+            letter-spacing: 0.06em;
+            margin: 1.2rem 0 0.55rem 0;
+            break-after: avoid;
+            border-left: 3px solid #8a331e;
+            padding-left: 0.6rem;
+        }
+
+        #bible-content p.verse-block {
+            margin: 0 0 0.85rem 0;
+            text-indent: 0;
+        }
+
+        /* Versnummers in oud-rood (Rubricatie) */
+        #bible-content .verse-num {
+            font-family: 'Cinzel', serif;
+            font-size: 0.76em;
+            font-weight: 700;
+            color: #8c2616;
+            vertical-align: super;
+            margin-right: 0.3rem;
+            letter-spacing: 0.02em;
+            user-select: none;
+        }
+
+        /* Sierlijke initiaal (Drop Cap) bij het begin van een hoofdstuk */
+        #bible-content .drop-cap {
+            float: left;
+            font-family: 'Cinzel Decorative', serif;
+            font-size: 3.35rem;
+            line-height: 0.82;
+            padding: 0.15rem 0.55rem 0.1rem 0.05rem;
+            color: #7d1e10;
+            font-weight: 700;
+            text-shadow: 1px 2px 0 rgba(235, 206, 152, 0.9), 2px 3px 4px rgba(45, 20, 5, 0.35);
+        }
+
+        [dir="rtl"] #bible-content .drop-cap {
+            float: right;
+            padding: 0.15rem 0.05rem 0.1rem 0.55rem;
+        }
+
+        /* Heilige Namen markering (ELOHIM / YHWH) passend bij elohim-yhwh-bijbel.nl */
+        #bible-content .divine-name {
+            font-family: 'Cinzel', serif;
+            font-weight: 700;
+            font-size: 0.92em;
+            letter-spacing: 0.06em;
+            color: #6b1d0f;
+            background: linear-gradient(180deg, transparent 60%, rgba(184, 125, 43, 0.25) 100%);
+            padding: 0 0.18rem;
+            border-bottom: 1px dotted rgba(125, 30, 16, 0.55);
+            cursor: help;
+            white-space: nowrap;
+        }
+
+        /* Kolofon / Zegel aan het einde van de boekrol */
+        #bible-content .scroll-colophon {
+            break-inside: avoid;
+            margin-top: 1.8rem;
+            padding: 1rem;
+            border: 1px solid rgba(112, 66, 26, 0.42);
+            background: rgba(168, 124, 68, 0.12);
+            text-align: center;
+            border-radius: 4px;
+        }
+
+        /* ==========================================
+           UI BEDIENINGSPANEEL & VOORTGANGSBALK
+           ========================================== */
+        .antique-panel {
+            background: linear-gradient(180deg, rgba(32, 20, 12, 0.94) 0%, rgba(20, 12, 7, 0.97) 100%);
+            border: 1px solid rgba(186, 138, 72, 0.32);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 220, 160, 0.14);
+        }
+
+        .gold-btn {
+            background: linear-gradient(180deg, #332012 0%, #1f130a 100%);
+            border: 1px solid rgba(196, 148, 78, 0.4);
+            color: #ecd3a8;
+            transition: all 0.18s ease;
+        }
+
+        .gold-btn:hover {
+            border-color: rgba(235, 190, 112, 0.85);
+            background: linear-gradient(180deg, #472c18 0%, #2b1a0e 100%);
+            color: #fff3db;
+            transform: translateY(-1px);
+        }
+
+        .gold-btn:active {
+            transform: translateY(0);
+        }
+
+        .gold-btn.active-mode {
+            background: linear-gradient(180deg, #7c4d20 0%, #4d2e11 100%);
+            border-color: #eab968;
+            color: #fff7e6;
+            box-shadow: 0 0 12px rgba(224, 166, 76, 0.35);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Verborgen SVG Filters voor authentieke Perkament/Papyrus korrel & ruwe randen -->
+    <svg width="0" height="0" class="hidden" aria-hidden="true">
+        <defs>
+            <filter id="ancient-parchment-filter" x="0%" y="0%" width="100%" height="100%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="5" seed="14" result="noise" />
+                <feDiffuseLighting in="noise" lighting-color="#e8cf9c" surfaceScale="1.8" result="light">
+                    <feDistantLight azimuth="55" elevation="58" />
+                </feDiffuseLighting>
+                <feBlend in="SourceGraphic" in2="light" mode="multiply" />
+            </filter>
+        </defs>
+    </svg>
+
+    <div class="scriptorium-desk">
+        <div class="candle-ambient"></div>
+
+        <!-- BOVENSTE BALK: Boekrol Navigatie & Instellingen -->
+        <header class="relative z-30 w-full px-3 pt-2.5 pb-1">
+            <div class="max-w-7xl mx-auto antique-panel rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
+                
+                <!-- Merknaam & Titel -->
+                <div class="flex items-center gap-3">
+                    <div class="w-9 h-9 rounded-lg flex items-center justify-center bg-amber-950/80 border border-amber-600/40 text-amber-300 shadow-inner" title="Elohim-YHWH Bijbel Boekrol">
+                        <!-- Boekrol Icoon -->
+                        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8 4h10a2 2 0 012 2v11a3 3 0 01-3 3H7a3 3 0 01-3-3V6a2 2 0 012-2zm0 0a2 2 0 00-2 2v11m12-13v11a2 2 0 01-2 2H6m3-11h6m-6 4h6m-6 4h4" />
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-sm sm:text-base font-bold tracking-wider uppercase text-amber-200" style="font-family: 'Cinzel', serif;">
+                                Elohim-YHWH Boekrol
+                            </h1>
+                            <span class="hidden md:inline-block text-[11px] px-2 py-0.5 rounded bg-amber-900/50 border border-amber-700/40 text-amber-300/90 font-sans">
+                                Qumran / Torah Editie
+                            </span>
+                        </div>
+                        <p class="text-xs text-amber-100/60 hidden sm:block font-sans">
+                            Gebruik uw muiswiel, pijltjestoetsen of veegbeweging om de boekrol horizontaal af te rollen
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Bedieningselementen -->
+                <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 font-sans text-xs">
+                    <!-- Selecteer Bijbelgedeelte -->
+                    <label for="passage-select" class="sr-only">Kies Schriftgedeelte</label>
+                    <select id="passage-select" class="gold-btn rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-medium focus:outline-none cursor-pointer">
+                        <option value="genesis1">Beresjiet (Genesis) 1 — De Schepping</option>
+                        <option value="psalm23">Tehilliem (Psalm) 23 — YHWH is mijn Herder</option>
+                        <option value="jesaja40">Jesaja 40 — Troost Mijn Volk (Jesaja-rol)</option>
+                        <option value="johannes1">Johannes 1 — Het Woord (Logos) bij Elohim</option>
+                    </select>
+
+                    <!-- Leesrichting Knop (LTR vs RTL Hebreeuwse rolrichting) -->
+                    <button id="direction-toggle" type="button" class="gold-btn rounded-lg px-2.5 py-1.5 flex items-center gap-1.5" title="Wissel tussen Westerse (Links-naar-Rechts) en Hebreeuwse (Rechts-naar-Links) rolrichting">
+                        <span id="direction-label">Richting: L → R</span>
+                    </button>
+
+                    <!-- Lettergrootte Knoppen -->
+                    <div class="flex items-center rounded-lg overflow-hidden border border-amber-700/40">
+                        <button id="font-decrease" type="button" class="gold-btn border-0 px-2.5 py-1.5 text-xs font-bold" title="Kleiner lettertype">A-</button>
+                        <button id="font-increase" type="button" class="gold-btn border-0 border-l border-amber-700/40 px-2.5 py-1.5 text-xs font-bold" title="Groter lettertype">A+</button>
+                    </div>
+
+                    <!-- Geluidseffecten (Perkament ritselen & houten rol-tik) -->
+                    <button id="sound-toggle" type="button" class="gold-btn active-mode rounded-lg px-2.5 py-1.5 flex items-center gap-1.5" title="Perkament & Houten Roller geluidseffecten aan/uit">
+                        <svg id="sound-icon-on" class="w-4 h-4 text-amber-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                        </svg>
+                        <svg id="sound-icon-off" class="w-4 h-4 text-amber-400/60 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                        </svg>
+                        <span class="hidden lg:inline" id="sound-label">Geluid Aan</span>
+                    </button>
+
+                    <!-- CMS / API Tekst Injectie Demo Knop -->
+                    <button id="open-cms-modal" type="button" class="gold-btn rounded-lg px-2.5 py-1.5 flex items-center gap-1 text-amber-300" title="Test het inladen van uw eigen CMS / API Bijbeltekst">
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                        </svg>
+                        <span class="hidden sm:inline">Eigen Tekst / API</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- MIDDEN: DE 3D OUDE BOEKROL (SCROLL STAGE) -->
+        <main class="scroll-stage">
+            <div class="scroll-assembly" id="scroll-assembly">
+
+                <!-- LINKER 3D HOUTEN ROLLER (ATZEI CHAYIM) -->
+                <div class="roller-assembly roller-left" aria-hidden="true">
+                    <div class="roller-finial top">
+                        <div class="finial-tip"></div>
+                        <div class="finial-disc"></div>
+                        <div class="finial-neck"></div>
+                    </div>
+                    <div class="roller-shaft-wrapper">
+                        <!-- Dynamisch dikker/dunner wordende rol perkament aan de linkerkant -->
+                        <div class="rolled-parchment-wrap"></div>
+                        <div class="roller-shaft">
+                            <div class="roller-band band-top"></div>
+                            <div class="roller-band band-mid"></div>
+                            <div class="roller-band band-bottom"></div>
+                        </div>
+                    </div>
+                    <div class="roller-finial bottom">
+                        <div class="finial-tip"></div>
+                        <div class="finial-disc"></div>
+                        <div class="finial-neck"></div>
+                    </div>
+                </div>
+
+                <!-- HET PERKAMENT MET GERAFELDE RANDEN & KOLOMMEN -->
+                <div class="parchment-frame">
+                    <div class="parchment-shadow-wrap">
+                        <div class="parchment-sheet" id="parchment-sheet">
+                            
+                            <!-- SVG Korrel & Verouderingsfilter -->
+                            <div class="parchment-grain-overlay"></div>
+                            <!-- Traditionele schrijflijnen (Sirtut) -->
+                            <div class="scroll-guide-lines"></div>
+
+                            <!-- 3D Optische kromming aan linker- en rechterzijde -->
+                            <div class="parchment-curve-left"></div>
+                            <div class="parchment-curve-right"></div>
+
+                            <!-- Visuele einde-rol spannings-indicatoren -->
+                            <div class="edge-tension-indicator edge-tension-left"></div>
+                            <div class="edge-tension-indicator edge-tension-right"></div>
+
+                            <!-- HORIZONTALE SCROLL CONTAINER -->
+                            <div id="scroll-viewport" class="scroll-viewport" tabindex="0" role="region" aria-label="Oude Bijbelboekrol Leesgedeelte">
+                                
+                                <!-- =========================================================
+                                     MODULAIRE PLACEHOLDER VOOR ELOHIM-YHWH-BIJBEL.NL CONTENT
+                                     Injecteer hier eenvoudig uw eigen teksten via CMS of API
+                                     ========================================================= -->
+                                <div id="bible-content" dir="ltr">
+                                    <!-- Wordt direct bij het laden gevuld door JavaScript of uw CMS -->
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RECHTER 3D HOUTEN ROLLER (ATZEI CHAYIM) -->
+                <div class="roller-assembly roller-right" aria-hidden="true">
+                    <div class="roller-finial top">
+                        <div class="finial-tip"></div>
+                        <div class="finial-disc"></div>
+                        <div class="finial-neck"></div>
+                    </div>
+                    <div class="roller-shaft-wrapper">
+                        <!-- Dynamisch dikker/dunner wordende rol perkament aan de rechterkant -->
+                        <div class="rolled-parchment-wrap"></div>
+                        <div class="roller-shaft">
+                            <div class="roller-band band-top"></div>
+                            <div class="roller-band band-mid"></div>
+                            <div class="roller-band band-bottom"></div>
+                        </div>
+                    </div>
+                    <div class="roller-finial bottom">
+                        <div class="finial-tip"></div>
+                        <div class="finial-disc"></div>
+                        <div class="finial-neck"></div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+
+        <!-- ONDERSTE BALK: Boekrol Positie, Snelknoppen & Status -->
+        <footer class="relative z-30 w-full px-3 pb-2.5 pt-1">
+            <div class="max-w-5xl mx-auto antique-panel rounded-xl px-4 py-2 flex flex-wrap items-center justify-between gap-3 font-sans text-xs text-amber-200/90">
+                
+                <!-- Vorige / Begin Knoppen -->
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-scroll-start" type="button" class="gold-btn rounded-lg px-2.5 py-1.5 flex items-center gap-1" title="Rol helemaal naar het begin">
+                        <span>⏮</span>
+                        <span class="hidden sm:inline">Begin</span>
+                    </button>
+                    <button id="btn-col-prev" type="button" class="gold-btn rounded-lg px-3 py-1.5 flex items-center gap-1 font-medium" title="Vorige kolom (Pijltje Links)">
+                        <span>◀</span>
+                        <span>Kolom</span>
+                    </button>
+                </div>
+
+                <!-- Voortgangsindicator & Perkament Status -->
+                <div class="flex-1 max-w-md flex flex-col items-center gap-1">
+                    <div class="w-full flex items-center justify-between text-[11px] text-amber-300/80 px-1">
+                        <span id="column-indicator">Kolom 1 van 1</span>
+                        <span id="limit-toast" class="text-amber-400 font-semibold opacity-0 transition-opacity duration-300">
+                            • Einde van de boekrol bereikt •
+                        </span>
+                        <span id="scroll-percentage">0% afgerold</span>
+                    </div>
+                    <div class="w-full h-2 bg-stone-950 rounded-full overflow-hidden border border-amber-700/40 p-0.5 cursor-pointer" id="progress-track" title="Klik om naar een positie op de boekrol te gaan">
+                        <div id="progress-bar" class="h-full bg-gradient-to-r from-amber-700 via-amber-400 to-amber-600 rounded-full transition-all duration-75" style="width: 0%;"></div>
+                    </div>
+                </div>
+
+                <!-- Volgende / Einde Knoppen -->
+                <div class="flex items-center gap-1.5">
+                    <button id="btn-col-next" type="button" class="gold-btn rounded-lg px-3 py-1.5 flex items-center gap-1 font-medium" title="Volgende kolom (Pijltje Rechts)">
+                        <span>Kolom</span>
+                        <span>▶</span>
+                    </button>
+                    <button id="btn-scroll-end" type="button" class="gold-btn rounded-lg px-2.5 py-1.5 flex items-center gap-1" title="Rol helemaal naar het einde">
+                        <span class="hidden sm:inline">Einde</span>
+                        <span>⏭</span>
+                    </button>
+                </div>
+
+            </div>
+        </footer>
+
+        <!-- MODAL VOOR LIVE CMS / API TEKST INJECTIE TESTEN -->
+        <div id="cms-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4 font-sans">
+            <div class="antique-panel rounded-2xl max-w-2xl w-full p-5 sm:p-6 text-amber-100 border border-amber-600/50 shadow-2xl">
+                <div class="flex items-center justify-between border-b border-amber-800/60 pb-3 mb-4">
+                    <div>
+                        <h2 class="text-lg font-bold text-amber-300" style="font-family: 'Cinzel', serif;">
+                            Eigen Bijbeltekst Injecteren (#bible-content)
+                        </h2>
+                        <p class="text-xs text-amber-200/70 mt-0.5">
+                            Test hoe teksten van <strong>elohim-yhwh-bijbel.nl</strong> direct in de kolommen van de boekrol worden geplaatst.
+                        </p>
+                    </div>
+                    <button id="close-cms-modal" type="button" class="gold-btn rounded-lg px-2.5 py-1 text-sm">✕</button>
+                </div>
+
+                <div class="space-y-3 text-xs sm:text-sm">
+                    <div>
+                        <label for="custom-title" class="block text-amber-300/90 mb-1 font-medium">Boek / Hoofdstuk Titel:</label>
+                        <input id="custom-title" type="text" value="Sjemot (Exodus) 3 — De Brandende Braamstruik" class="w-full rounded-lg bg-stone-950/90 border border-amber-700/50 px-3 py-2 text-amber-100 focus:outline-none focus:border-amber-400" />
+                    </div>
+                    <div>
+                        <label for="custom-body" class="block text-amber-300/90 mb-1 font-medium">
+                            Plak uw tekst of HTML (woorden als <code class="text-amber-300">ELOHIM</code> en <code class="text-amber-300">YHWH</code> worden automatisch geaccentueerd):
+                        </label>
+                        <textarea id="custom-body" rows="6" class="w-full rounded-lg bg-stone-950/90 border border-amber-700/50 p-3 text-amber-100 font-serif text-base focus:outline-none focus:border-amber-400">1 Mozes nu hoedde het kleinvee van zijn schoonvader Jethro, de priester van Midian; en hij dreef het vee achter de woestijn en kwam bij de berg van ELOHIM, de Horeb.
+2 Toen verscheen hem de Boodschapper van YHWH in een vuurvlam midden uit een braamstruik. Hij keek toe, en zie, de braamstruik stond in brand, maar de braamstruik werd niet verteerd.
+3 Mozes zei: Laat ik toch derwaarts gaan en dit groot verschijnsel bezien, waarom de braamstruik niet verbrandt.
+4 Toen YHWH zag dat hij kwam om te kijken, riep ELOHIM tot hem midden uit de braamstruik en zei: Mozes, Mozes! En hij antwoordde: Zie, hier ben ik!
+14 En ELOHIM zei tot Mozes: EHYEH ASHER EHYEH — Ik zal zijn Die Ik zijn zal. Aldus zult u tot de kinderen van Israël zeggen: YHWH, de ELOHIM van uw vaderen, heeft mij tot u gezonden.</textarea>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 mt-5 pt-3 border-t border-amber-800/60">
+                    <button id="cancel-cms-btn" type="button" class="gold-btn rounded-lg px-4 py-2 text-xs font-medium">Annuleren</button>
+                    <button id="apply-cms-btn" type="button" class="gold-btn active-mode rounded-lg px-4 py-2 text-xs font-bold">
+                        Plaats in Boekrol
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- =================================================================
+         VANILLA JAVASCRIPT ENGINE VOOR FYSICA, GELUID & TEKST-INJECTIE
+         ================================================================= -->
+    <script>
+        /**
+         * Voorbeeld-passages in de stijl van elohim-yhwh-bijbel.nl
+         * Deze dienen als standaard demonstratie en kunnen via window.BibleScrollSimulator.setContent()
+         * op elk moment door uw eigen CMS of API worden overschreven.
+         */
+        const SAMPLE_PASSAGES = {
+            genesis1: {
+                hebrewCrown: "בְּרֵאשִׁית בָּרָא אֱלֹהִים",
+                title: "Beresjiet (Genesis) 1",
+                subtitle: "De Schepping door Elohim • Boekrol van de Torah",
+                sections: [
+                    {
+                        heading: "Het Begin van Hemel en Aarde",
+                        verses: [
+                            { num: 1, text: "In het begin schiep ELOHIM de hemel en de aarde." },
+                            { num: 2, text: "De aarde nu was woest en leeg, en duisternis lag op de vloed, en de Geest van ELOHIM zweefde over de wateren." },
+                            { num: 3, text: "En ELOHIM sprak: Laat er licht zijn! En er was licht." },
+                            { num: 4, text: "En ELOHIM zag dat het licht goed was; en ELOHIM maakte scheiding tussen het licht en de duisternis." },
+                            { num: 5, text: "En ELOHIM noemde het licht dag, en de duisternis noemde Hij nacht. Toen was het avond geweest en het was morgen geweest: de eerste dag." },
+                            { num: 6, text: "En ELOHIM sprak: Laat er een uitspansel zijn in het midden van de wateren, en laat dat scheiding maken tussen wateren en wateren!" },
+                            { num: 7, text: "En ELOHIM maakte het uitspansel en maakte scheiding tussen de wateren die onder het uitspansel zijn, en de wateren die boven het uitspansel zijn. En het was alzo." },
+                            { num: 8, text: "En ELOHIM noemde het uitspansel hemel. Toen was het avond geweest en het was morgen geweest: de tweede dag." }
+                        ]
+                    },
+                    {
+                        heading: "Het Droge Land, de Zeeën en het Gewas",
+                        verses: [
+                            { num: 9, text: "En ELOHIM sprak: Laten de wateren onder de hemel op één plaats samenvloeien en laat het droge zichtbaar worden! En het was alzo." },
+                            { num: 10, text: "En ELOHIM noemde het droge aarde, en de samenvloeiing van de wateren noemde Hij zeeën; en ELOHIM zag dat het goed was." },
+                            { num: 11, text: "En ELOHIM sprak: Laat de aarde jong groen voortbrengen, zaadgevend gewas en vruchtbomen die naar hun aard vrucht dragen, waarin hun zaad is op de aarde! En het was alzo." },
+                            { num: 12, text: "En de aarde bracht jong groen voort, zaadgevend gewas naar zijn aard en bomen die vrucht dragen, waarin hun zaad is, naar hun aard; en ELOHIM zag dat het goed was." },
+                            { num: 13, text: "Toen was het avond geweest en het was morgen geweest: de derde dag." }
+                        ]
+                    },
+                    {
+                        heading: "De Lichten aan het Uitspansel",
+                        verses: [
+                            { num: 14, text: "En ELOHIM sprak: Laten er lichten zijn aan het uitspansel van de hemel om scheiding te maken tussen de dag en de nacht; en laten zij dienen tot tekenen, tot vastgestelde tijden, en tot dagen en jaren!" },
+                            { num: 16, text: "En ELOHIM maakte de twee grote lichten: het grote licht tot heerschappij over de dag en het kleine licht tot heerschappij over de nacht, en ook de sterren." },
+                            { num: 18, text: "En om te heersen over de dag en over de nacht, en om scheiding te maken tussen het licht en de duisternis; en ELOHIM zag dat het goed was." },
+                            { num: 19, text: "Toen was het avond geweest en het was morgen geweest: de vierde dag." }
+                        ]
+                    },
+                    {
+                        heading: "De Schepping van de Mens naar het Beeld van Elohim",
+                        verses: [
+                            { num: 26, text: "En ELOHIM sprak: Laten Wij mensen maken naar Ons beeld, naar Onze gelijkenis; en laten zij heersen over de vissen van de zee, over het gevogelte van de hemel, over het vee en over heel de aarde!" },
+                            { num: 27, text: "En ELOHIM schiep de mens naar Zijn beeld; naar het beeld van ELOHIM schiep Hij hem; mannelijk en vrouwelijk schiep Hij hen." },
+                            { num: 28, text: "En ELOHIM zegende hen en ELOHIM sprak tot hen: Wees vruchtbaar en word talrijk, vervul de aarde en onderwerp haar!" },
+                            { num: 31, text: "En ELOHIM zag al wat Hij gemaakt had, en zie, het was zeer goed. Toen was het avond geweest en het was morgen geweest: de zesde dag." },
+                            { num: 32, text: "Zo werden de hemel en de aarde voltooid, en heel hun legermacht. En YHWH ELOHIM rustte op de zevende dag van al Zijn werk dat Hij gemaakt had." }
+                        ]
+                    }
+                ]
+            },
+            psalm23: {
+                hebrewCrown: "יְהוָה רֹעִי לֹא אֶחְסָר",
+                title: "Tehilliem (Psalm) 23",
+                subtitle: "Een Psalm van David • De Herderszorg van YHWH",
+                sections: [
+                    {
+                        heading: "De Goede Herder en deGrazige Weiden",
+                        verses: [
+                            { num: 1, text: "Een psalm van David. YHWH is mijn Herder, mij zal niets ontbreken." },
+                            { num: 2, text: "Hij doet mij neerliggen in grazige weiden, Hij voert mij zachtkens naar stille wateren." },
+                            { num: 3, text: "Hij verkwikt mijn ziel; Hij leidt mij in het spoor van de gerechtigheid omwille van Zijn Naam." },
+                            { num: 4, text: "Al ging ik ook door een dal van diepe duisternis, ik vrees geen kwaad, want U bent bij mij; Uw stok en Uw staf, die vertroosten mij." }
+                        ]
+                    },
+                    {
+                        heading: "De Tafel in het Aangezicht van Tegenstanders",
+                        verses: [
+                            { num: 5, text: "U richt voor mijn aangezicht een tafel aan, tegenover mijn tegenstanders; U zalft mijn hoofd met olie, mijn beker vloeit over." },
+                            { num: 6, text: "Voorwaar, goedheid en goedertierenheid zullen mij volgen al de dagen van mijn leven; en ik zal blijven in het huis van YHWH tot in lengte van dagen." }
+                        ]
+                    },
+                    {
+                        heading: "Lofzegging uit Psalm 24",
+                        verses: [
+                            { num: 7, text: "Van YHWH is de aarde en haar volheid, de wereld en zij die daarop wonen. Want Hij heeft haar op de zeeën gegrondvest en op de stromen bevestigd." },
+                            { num: 8, text: "Wie zal de berg van YHWH beklimmen? En wie zal staan in Zijn heilige plaats? Hij die rein is van handen en zuiver van hart, die zijn ziel niet opheft tot valsheid." },
+                            { num: 9, text: "Hij zal zegen ontvangen van YHWH en gerechtigheid van de ELOHIM van zijn heil. Hef uw hoofden op, o poorten, en verhef u, eeuwige deuren, opdat de Koning der ere binnenga!" },
+                            { num: 10, text: "Wie is deze Koning der ere? YHWH van de legermachten, Hij is de Koning der ere. Sela." }
+                        ]
+                    }
+                ]
+            },
+            jesaja40: {
+                hebrewCrown: "נַחֲמוּ נַחֲמוּ עַמִּי",
+                title: "Jesaja 40 (Grote Jesaja-rol)",
+                subtitle: "Naar het manuscript van Qumran (1QIsaᵃ)",
+                sections: [
+                    {
+                        heading: "Bereid de Weg van YHWH in de Woestijn",
+                        verses: [
+                            { num: 1, text: "Troost, troost Mijn volk, spreekt uw ELOHIM." },
+                            { num: 2, text: "Spreek naar het hart van Jeruzalem en roep haar toe dat haar strijd vervuld is, dat haar ongerechtigheid verzoend is, dat zij uit de hand van YHWH het dubbele ontvangen heeft voor al haar zonden." },
+                            { num: 3, text: "Een stem van een die roept in de woestijn: Bereid de weg van YHWH, maak recht in de wildernis een gebaande weg voor onze ELOHIM!" },
+                            { num: 4, text: "Elk dal worde verhoogd en elke berg en heuvel worde geslecht; het kromme worde tot een vlakte en het heuvelachtige tot een vallei." },
+                            { num: 5, text: "En de heerlijkheid van YHWH zal geopenbaard worden, en alle vlees tezamen zal het zien; want de mond van YHWH heeft het gesproken." }
+                        ]
+                    },
+                    {
+                        heading: "Het Woord van onze Elohim houdt Eeuwig Stand",
+                        verses: [
+                            { num: 6, text: "Een stem zegt: Roep! En men zegt: Wat zal ik roepen? Alle vlees is gras en al zijn goedertierenheid als een bloem op het veld." },
+                            { num: 7, text: "Het gras verdort, de bloem valt af, als de Geest van YHWH daarover blaast; voorwaar, het volk is gras." },
+                            { num: 8, text: "Het gras verdort, de bloem valt af, maar het Woord van onze ELOHIM houdt voor eeuwig stand." },
+                            { num: 9, text: "Klim op een hoge berg, vreugdebode Sion; verhef uw stem met kracht, vreugdebode Jeruzalem; verhef haar, vrees niet, zeg tot de steden van Juda: Zie, uw ELOHIM!" }
+                        ]
+                    },
+                    {
+                        heading: "Wie YHWH Verwachten, Vernieuwen hun Kracht",
+                        verses: [
+                            { num: 28, text: "Weet u het niet? Hebt u het niet gehoord? Een eeuwig ELOHIM is YHWH, Schepper van de einden der aarde; Hij wordt niet moede en mat zich niet af, Zijn verstand is ondoorgrondelijk." },
+                            { num: 29, text: "Hij geeft de vermoeide kracht en vermenigvuldigt de sterkte van wie geen vermogen heeft." },
+                            { num: 30, text: "Jongelingen worden moede en matten zich af, en jonge mannen struikelen zelfs, maar wie YHWH verwachten, zullen hun kracht vernieuwen; zij zullen vleugels uitslaan als arenden; zij zullen lopen en niet moede worden, zij zullen wandelen en niet mat worden." }
+                        ]
+                    }
+                ]
+            },
+            johannes1: {
+                hebrewCrown: "בְּרֵאשִׁית הָיָה הַדָּבָר",
+                title: "Johannes 1 — Het Levende Woord",
+                subtitle: "Het Woord (Memra / Logos) en het Licht der Mensen",
+                sections: [
+                    {
+                        heading: "Het Woord in het Begin bij Elohim",
+                        verses: [
+                            { num: 1, text: "In het begin was het Woord, en het Woord was bij ELOHIM, en het Woord was ELOHIM." },
+                            { num: 2, text: "Dit was in het begin bij ELOHIM." },
+                            { num: 3, text: "Alle dingen zijn door Hetzelve ontstaan, en zonder Dit is geen enkel ding ontstaan dat ontstaan is." },
+                            { num: 4, text: "In Hetzelve was leven, en het leven was het licht der mensen." },
+                            { num: 5, text: "En het licht schijnt in de duisternis, en de duisternis heeft het niet gegrepen." }
+                        ]
+                    },
+                    {
+                        heading: "Het Waarachtige Licht in de Wereld",
+                        verses: [
+                            { num: 9, text: "Dit was het waarachtige Licht, dat een ieder mens verlicht die in de wereld komt." },
+                            { num: 10, text: "Hij was in de wereld, en de wereld is door Hem ontstaan, en de wereld heeft Hem niet gekend." },
+                            { num: 11, text: "Hij kwam tot het Zijne, en de Zijnen hebben Hem niet aangenomen." },
+                            { num: 12, text: "Maar allen die Hem aangenomen hebben, hun heeft Hij macht gegeven kinderen van ELOHIM te worden, namelijk die in Zijn Naam geloven." },
+                            { num: 14, text: "En het Woord is vlees geworden en heeft onder ons zijn tent opgeslagen, en wij hebben Zijn heerlijkheid aanschouwd, een heerlijkheid als van de Eniggeborene van de Vader, vol van genade en waarheid." }
+                        ]
+                    }
+                ]
+            }
+        };
+
+        /**
+         * Synthetische Web Audio API Engine voor authentieke perkament- en roller-geluiden
+         * Geen externe MP3-bestanden nodig!
+         */
+        class ScrollAudioEngine {
+            constructor() {
+                this.ctx = null;
+                this.enabled = true;
+                this.lastRustleTime = 0;
+                this.lastLimitThudTime = 0;
+            }
+
+            init() {
+                if (!this.ctx && (window.AudioContext || window.webkitAudioContext)) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            /**
+             * Subtiel perkament-ritselgeluid tijdens het rollen
+             */
+            playParchmentRustle(velocity = 1) {
+                if (!this.enabled) return;
+                const now = performance.now();
+                if (now - this.lastRustleTime < 75) return;
+                this.lastRustleTime = now;
+
+                try {
+                    this.init();
+                    if (!this.ctx) return;
+
+                    const duration = 0.065;
+                    const bufferSize = this.ctx.sampleRate * duration;
+                    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = (Math.random() * 2 - 1) * Math.sin((i / bufferSize) * Math.PI);
+                    }
+
+                    const noise = this.ctx.createBufferSource();
+                    noise.buffer = buffer;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = 'bandpass';
+                    filter.frequency.value = 1150 + Math.min(Math.abs(velocity) * 12, 600);
+                    filter.Q.value = 1.8;
+
+                    const gain = this.ctx.createGain();
+                    const vol = Math.min(0.038, Math.max(0.008, Math.abs(velocity) * 0.0012));
+                    gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
+
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    noise.start();
+                } catch (e) {
+                    // Negeer als browser audio nog niet heeft vrijgegeven
+                }
+            }
+
+            /**
+             * Zacht houten / lederen spannings-geluid wanneer het begin of einde van de rol bereikt wordt
+             */
+            playLimitThud() {
+                if (!this.enabled) return;
+                const now = performance.now();
+                if (now - this.lastLimitThudTime < 550) return;
+                this.lastLimitThudTime = now;
+
+                try {
+                    this.init();
+                    if (!this.ctx) return;
+
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(112, this.ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(42, this.ctx.currentTime + 0.14);
+
+                    gain.gain.setValueAtTime(0.11, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.15);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + 0.15);
+                } catch (e) {
+                    // Negeer audio restrictie fouten
+                }
+            }
+        }
+
+        /**
+         * Hoofdklasse voor de Digitale Oude Boekrol Simulator
+         */
+        class BibleScrollSimulatorApp {
+            constructor() {
+                this.viewport = document.getElementById('scroll-viewport');
+                this.contentEl = document.getElementById('bible-content');
+                this.progressBar = document.getElementById('progress-bar');
+                this.progressTrack = document.getElementById('progress-track');
+                this.columnIndicator = document.getElementById('column-indicator');
+                this.scrollPercentage = document.getElementById('scroll-percentage');
+                this.limitToast = document.getElementById('limit-toast');
+                this.rootStyle = document.documentElement.style;
+
+                this.audio = new ScrollAudioEngine();
+                this.direction = 'ltr'; // 'ltr' of 'rtl'
+                this.fontSizeRem = 1.22;
+
+                // Scroll interpolatie (vloeiend traagheids-effect)
+                this.targetScrollLeft = 0;
+                this.currentScrollLeft = 0;
+                this.isAnimating = false;
+
+                // Mouse drag & touch swipe state
+                this.isDragging = false;
+                this.dragStartX = 0;
+                this.dragStartScrollLeft = 0;
+                this.dragVelocity = 0;
+                this.lastDragX = 0;
+                this.lastDragTime = 0;
+                this.limitBounceTimeout = null;
+
+                this.initEventListeners();
+                this.loadSamplePassage('genesis1');
+            }
+
+            /**
+             * Formatteert de goddelijke namen (ELOHIM, YHWH, EHYEH) met authentieke typografie
+             */
+            highlightDivineNames(text) {
+                return text
+                    .replace(/\b(YHWH)\b/g, '<span class="divine-name" title="יהוה — De Eeuwige, Ik Zal Zijn">$1</span>')
+                    .replace(/\b(ELOHIM)\b/g, '<span class="divine-name" title="אֱלֹהִים — De Machtige Schepper">$1</span>')
+                    .replace(/\b(EHYEH ASHER EHYEH)\b/g, '<span class="divine-name" title="אֶהְיֶה אֲשֶׁר אֶהְיֶה">$1</span>');
+            }
+
+            /**
+             * Laadt een van de ingebouwde voorbeeldteksten
+             */
+            loadSamplePassage(key) {
+                const passage = SAMPLE_PASSAGES[key];
+                if (!passage) return;
+
+                let html = `
+                    <header class="scroll-header-banner">
+                        <span class="hebrew-crown">${passage.hebrewCrown}</span>
+                        <h2 class="scroll-book-title">${passage.title}</h2>
+                        <div class="scroll-book-subtitle">${passage.subtitle}</div>
+                    </header>
+                `;
+
+                passage.sections.forEach((sec, sIdx) => {
+                    html += `<h3 class="section-heading">${sec.heading}</h3>`;
+                    sec.verses.forEach((v, vIdx) => {
+                        let formattedText = this.highlightDivineNames(v.text);
+                        // Geef het allereerste vers een sierlijke Middeleeuwse/Qumran initiaal (Drop Cap)
+                        if (sIdx === 0 && vIdx === 0) {
+                            const firstChar = formattedText.charAt(0);
+                            const restText = formattedText.slice(1);
+                            html += `<p class="verse-block"><span class="drop-cap">${firstChar}</span><span class="verse-num">${v.num}</span>${restText}</p>`;
+                        } else {
+                            html += `<p class="verse-block"><span class="verse-num">${v.num}</span>${formattedText}</p>`;
+                        }
+                    });
+                });
+
+                html += `
+                    <div class="scroll-colophon">
+                        <div class="text-xs uppercase tracking-widest text-amber-950/80 font-bold" style="font-family: 'Cinzel', serif;">
+                            ✦ Elohim-YHWH Bijbel Boekrol ✦
+                        </div>
+                        <div class="text-xs italic text-amber-900/80 mt-1">
+                            Einde van dit schriftgedeelte • Rol terug of kies een volgend hoofdstuk
+                        </div>
+                    </div>
+                `;
+
+                this.setContent(html, { resetScroll: true });
+            }
+
+            /**
+             * PUBLIEKE METHODE VOOR EXTERNE CMS / API INTEGRATIE:
+             * Plaatst willekeurige HTML of tekst in #bible-content en berekent de boekrol-fysica opnieuw.
+             */
+            setContent(htmlString, options = { resetScroll: true }) {
+                this.contentEl.innerHTML = htmlString;
+
+                if (options.direction) {
+                    this.setDirection(options.direction);
+                }
+
+                requestAnimationFrame(() => {
+                    if (options.resetScroll !== false) {
+                        this.scrollToStart(false);
+                    }
+                    this.updateScrollPhysics();
+                });
+            }
+
+            /**
+             * Wisselt tussen Links-naar-Rechts (LTR) en Rechts-naar-Links (RTL, Hebreeuwse rolrichting)
+             */
+            setDirection(dir) {
+                this.direction = dir === 'rtl' ? 'rtl' : 'ltr';
+                this.contentEl.setAttribute('dir', this.direction);
+                const label = document.getElementById('direction-label');
+                if (label) {
+                    label.textContent = this.direction === 'ltr' ? 'Richting: L → R' : 'Richting: R ← L (Hebreeuws)';
+                }
+                this.scrollToStart(false);
+                this.updateScrollPhysics();
+            }
+
+            /**
+             * Berekent maximale horizontale scroll-afstand
+             */
+            getMaxScroll() {
+                return Math.max(0, this.viewport.scrollWidth - this.viewport.clientWidth);
+            }
+
+            /**
+             * Rolt naar het begin van de boekrol
+             */
+            scrollToStart(smooth = true) {
+                const maxScroll = this.getMaxScroll();
+                const startPos = this.direction === 'rtl' ? maxScroll : 0;
+                this.setTargetScroll(startPos, smooth);
+            }
+
+            /**
+             * Rolt naar het einde van de boekrol
+             */
+            scrollToEnd(smooth = true) {
+                const maxScroll = this.getMaxScroll();
+                const endPos = this.direction === 'rtl' ? 0 : maxScroll;
+                this.setTargetScroll(endPos, smooth);
+            }
+
+            /**
+             * Stelt de doel-scrollpositie in en start de vloeiende interpolatie-loop
+             */
+            setTargetScroll(newTarget, smooth = true) {
+                const maxScroll = this.getMaxScroll();
+
+                // Controleer of we tegen het begin of einde van de boekrol aanbotsen
+                if (newTarget < 0) {
+                    this.triggerLimitEffect('left');
+                    newTarget = 0;
+                } else if (newTarget > maxScroll) {
+                    this.triggerLimitEffect('right');
+                    newTarget = maxScroll;
+                }
+
+                this.targetScrollLeft = newTarget;
+
+                if (!smooth) {
+                    this.currentScrollLeft = newTarget;
+                    this.viewport.scrollLeft = newTarget;
+                    this.updateScrollPhysics();
+                    return;
+                }
+
+                if (!this.isAnimating) {
+                    this.isAnimating = true;
+                    requestAnimationFrame(() => this.animateScrollLoop());
+                }
+            }
+
+            /**
+             * Vloeiende 60fps animatie-loop voor het horizontaal afrollen van het perkament
+             */
+            animateScrollLoop() {
+                const diff = this.targetScrollLeft - this.currentScrollLeft;
+
+                if (Math.abs(diff) > 0.4 && !this.isDragging) {
+                    this.currentScrollLeft += diff * 0.16;
+                    this.viewport.scrollLeft = this.currentScrollLeft;
+                    this.audio.playParchmentRustle(diff * 0.35);
+                    this.updateScrollPhysics();
+                    requestAnimationFrame(() => this.animateScrollLoop());
+                } else if (!this.isDragging) {
+                    this.currentScrollLeft = this.targetScrollLeft;
+                    this.viewport.scrollLeft = this.currentScrollLeft;
+                    this.isAnimating = false;
+                    this.updateScrollPhysics();
+                } else {
+                    this.isAnimating = false;
+                }
+            }
+
+            /**
+             * Werkt de 3D houten rollers, de dikte van het opgerolde perkament en de kolom-teller bij
+             */
+            updateScrollPhysics() {
+                const scrollLeft = this.viewport.scrollLeft;
+                const maxScroll = this.getMaxScroll();
+                const progress = maxScroll > 0 ? Math.min(1, Math.max(0, scrollLeft / maxScroll)) : 0;
+
+                // 1. Roteer het houtnerf-patroon op de linker en rechter houten rollers
+                const shiftPx = -(scrollLeft * 0.45) % 120;
+                this.rootStyle.setProperty('--scroll-shift-left', `${shiftPx}px`);
+                this.rootStyle.setProperty('--scroll-shift-right', `${shiftPx}px`);
+
+                // 2. Pas de dikte van het opgerolde perkament rondom de linker en rechter roller dynamisch aan!
+                // Naarmate we verder naar rechts scrollen, wordt de linker rol dikker en de rechter rol dunner.
+                const minThick = 5;
+                const maxThick = 26;
+                const leftThick = minThick + progress * (maxThick - minThick);
+                const rightThick = maxThick - progress * (maxThick - minThick);
+                this.rootStyle.setProperty('--roll-thickness-left', `${leftThick.toFixed(1)}px`);
+                this.rootStyle.setProperty('--roll-thickness-right', `${rightThick.toFixed(1)}px`);
+
+                // 3. Bereken huidige kolom & totale kolommen
+                const colWidth = window.innerWidth <= 768 ? 265 + 40 : 320 + 64;
+                const totalCols = Math.max(1, Math.round(this.viewport.scrollWidth / colWidth));
+                const rawCurrentCol = Math.min(totalCols, Math.max(1, Math.round(scrollLeft / colWidth) + 1));
+                const displayCol = this.direction === 'rtl' ? (totalCols - rawCurrentCol + 1) : rawCurrentCol;
+
+                if (this.columnIndicator) {
+                    this.columnIndicator.textContent = `Kolom ${displayCol} van ${totalCols}`;
+                }
+
+                // 4. Voortgangsbalk en percentage
+                const effectiveProgress = this.direction === 'rtl' ? (1 - progress) : progress;
+                const pct = Math.round(effectiveProgress * 100);
+                if (this.progressBar) {
+                    this.progressBar.style.width = `${pct}%`;
+                }
+                if (this.scrollPercentage) {
+                    this.scrollPercentage.textContent = `${pct}% afgerold`;
+                }
+            }
+
+            /**
+             * Visuele en auditieve terugkoppeling wanneer het begin of einde van de boekrol wordt bereikt
+             */
+            triggerLimitEffect(side) {
+                this.audio.playLimitThud();
+
+                if (side === 'left') {
+                    this.rootStyle.setProperty('--edge-tension-left', '1');
+                    this.contentEl.style.transform = 'translateX(7px)';
+                } else {
+                    this.rootStyle.setProperty('--edge-tension-right', '1');
+                    this.contentEl.style.transform = 'translateX(-7px)';
+                }
+
+                if (this.limitToast) {
+                    this.limitToast.textContent = side === 'left'
+                        ? '• Begin van de boekrol bereikt •'
+                        : '• Einde van de boekrol bereikt •';
+                    this.limitToast.style.opacity = '1';
+                }
+
+                clearTimeout(this.limitBounceTimeout);
+                this.limitBounceTimeout = setTimeout(() => {
+                    this.rootStyle.setProperty('--edge-tension-left', '0');
+                    this.rootStyle.setProperty('--edge-tension-right', '0');
+                    this.contentEl.style.transform = 'translateX(0)';
+                    if (this.limitToast) {
+                        this.limitToast.style.opacity = '0';
+                    }
+                }, 480);
+            }
+
+            /**
+             * Koppelt muiswiel, drag-to-scroll, touch-swipe, toetsenbord en knoppen
+             */
+            initEventListeners() {
+                // 1. Zet verticaal muiswiel (wheel) om in vloeiend horizontaal scrollen
+                this.viewport.addEventListener('wheel', (e) => {
+                    e.preventDefault();
+                    // Ondersteun zowel verticaal muiswiel (deltaY) als horizontaal trackpad (deltaX)
+                    const primaryDelta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+                    const directionMultiplier = (this.direction === 'rtl' && Math.abs(e.deltaY) >= Math.abs(e.deltaX)) ? -1 : 1;
+                    const scrollStep = primaryDelta * 1.35 * directionMultiplier;
+
+                    this.setTargetScroll(this.targetScrollLeft + scrollStep, true);
+                }, { passive: false });
+
+                // 2. Muis slepen (Drag-to-scroll op desktop)
+                this.viewport.addEventListener('mousedown', (e) => {
+                    if (e.button !== 0) return;
+                    this.isDragging = true;
+                    this.viewport.classList.add('is-dragging');
+                    this.dragStartX = e.pageX;
+                    this.lastDragX = e.pageX;
+                    this.lastDragTime = performance.now();
+                    this.dragVelocity = 0;
+                    this.dragStartScrollLeft = this.viewport.scrollLeft;
+                    this.currentScrollLeft = this.viewport.scrollLeft;
+                    this.targetScrollLeft = this.viewport.scrollLeft;
+                });
+
+                window.addEventListener('mousemove', (e) => {
+                    if (!this.isDragging) return;
+                    e.preventDefault();
+                    const dx = e.pageX - this.dragStartX;
+                    const now = performance.now();
+                    const dt = Math.max(1, now - this.lastDragTime);
+                    this.dragVelocity = (e.pageX - this.lastDragX) / dt;
+                    this.lastDragX = e.pageX;
+                    this.lastDragTime = now;
+
+                    const desired = this.dragStartScrollLeft - dx;
+                    const maxScroll = this.getMaxScroll();
+
+                    if (desired < 0) {
+                        this.triggerLimitEffect('left');
+                        this.viewport.scrollLeft = 0;
+                    } else if (desired > maxScroll) {
+                        this.triggerLimitEffect('right');
+                        this.viewport.scrollLeft = maxScroll;
+                    } else {
+                        this.viewport.scrollLeft = desired;
+                        this.audio.playParchmentRustle(this.dragVelocity * 20);
+                    }
+
+                    this.currentScrollLeft = this.viewport.scrollLeft;
+                    this.targetScrollLeft = this.viewport.scrollLeft;
+                    this.updateScrollPhysics();
+                });
+
+                window.addEventListener('mouseup', () => {
+                    if (!this.isDragging) return;
+                    this.isDragging = false;
+                    this.viewport.classList.remove('is-dragging');
+                    // Voeg subtiele uitrol-traagheid (momentum) toe na het loslaten van de muis
+                    const momentum = -this.dragVelocity * 220;
+                    if (Math.abs(momentum) > 12) {
+                        this.setTargetScroll(this.currentScrollLeft + momentum, true);
+                    }
+                });
+
+                // 3. Touch-swipe ondersteuning voor mobiel en tablet
+                let touchStartX = 0;
+                let touchStartScroll = 0;
+                let lastTouchX = 0;
+                let lastTouchTime = 0;
+                let touchVelocity = 0;
+
+                this.viewport.addEventListener('touchstart', (e) => {
+                    if (e.touches.length !== 1) return;
+                    this.isDragging = true;
+                    touchStartX = e.touches[0].clientX;
+                    lastTouchX = touchStartX;
+                    lastTouchTime = performance.now();
+                    touchVelocity = 0;
+                    touchStartScroll = this.viewport.scrollLeft;
+                    this.currentScrollLeft = touchStartScroll;
+                    this.targetScrollLeft = touchStartScroll;
+                }, { passive: true });
+
+                this.viewport.addEventListener('touchmove', (e) => {
+                    if (!this.isDragging || e.touches.length !== 1) return;
+                    const currentX = e.touches[0].clientX;
+                    const dx = currentX - touchStartX;
+                    const now = performance.now();
+                    const dt = Math.max(1, now - lastTouchTime);
+                    touchVelocity = (currentX - lastTouchX) / dt;
+                    lastTouchX = currentX;
+                    lastTouchTime = now;
+
+                    const desired = touchStartScroll - dx;
+                    const maxScroll = this.getMaxScroll();
+
+                    if (desired < 0) {
+                        this.triggerLimitEffect('left');
+                        this.viewport.scrollLeft = 0;
+                    } else if (desired > maxScroll) {
+                        this.triggerLimitEffect('right');
+                        this.viewport.scrollLeft = maxScroll;
+                    } else {
+                        this.viewport.scrollLeft = desired;
+                        this.audio.playParchmentRustle(touchVelocity * 22);
+                    }
+
+                    this.currentScrollLeft = this.viewport.scrollLeft;
+                    this.targetScrollLeft = this.viewport.scrollLeft;
+                    this.updateScrollPhysics();
+                }, { passive: true });
+
+                this.viewport.addEventListener('touchend', () => {
+                    if (!this.isDragging) return;
+                    this.isDragging = false;
+                    const momentum = -touchVelocity * 260;
+                    if (Math.abs(momentum) > 10) {
+                        this.setTargetScroll(this.currentScrollLeft + momentum, true);
+                    }
+                });
+
+                // 4. Toetsenbord navigatie (Pijltjes, Home, End)
+                window.addEventListener('keydown', (e) => {
+                    // Niet onderscheppen als de CMS-modal geopend is
+                    if (!document.getElementById('cms-modal').classList.contains('hidden')) return;
+
+                    const colStep = window.innerWidth <= 768 ? 305 : 384;
+                    if (e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        this.setTargetScroll(this.targetScrollLeft + colStep, true);
+                    } else if (e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        this.setTargetScroll(this.targetScrollLeft - colStep, true);
+                    } else if (e.key === 'Home') {
+                        e.preventDefault();
+                        this.scrollToStart(true);
+                    } else if (e.key === 'End') {
+                        e.preventDefault();
+                        this.scrollToEnd(true);
+                    }
+                });
+
+                // 5. UI Knoppen in de boven- en onderbalk
+                document.getElementById('passage-select').addEventListener('change', (e) => {
+                    this.loadSamplePassage(e.target.value);
+                });
+
+                document.getElementById('direction-toggle').addEventListener('click', () => {
+                    this.setDirection(this.direction === 'ltr' ? 'rtl' : 'ltr');
+                });
+
+                document.getElementById('font-increase').addEventListener('click', () => {
+                    this.fontSizeRem = Math.min(1.65, this.fontSizeRem + 0.08);
+                    this.rootStyle.setProperty('--parchment-font-size', `${this.fontSizeRem.toFixed(2)}rem`);
+                    setTimeout(() => this.updateScrollPhysics(), 60);
+                });
+
+                document.getElementById('font-decrease').addEventListener('click', () => {
+                    this.fontSizeRem = Math.max(0.95, this.fontSizeRem - 0.08);
+                    this.rootStyle.setProperty('--parchment-font-size', `${this.fontSizeRem.toFixed(2)}rem`);
+                    setTimeout(() => this.updateScrollPhysics(), 60);
+                });
+
+                const soundBtn = document.getElementById('sound-toggle');
+                soundBtn.addEventListener('click', () => {
+                    this.audio.enabled = !this.audio.enabled;
+                    document.getElementById('sound-icon-on').classList.toggle('hidden', !this.audio.enabled);
+                    document.getElementById('sound-icon-off').classList.toggle('hidden', this.audio.enabled);
+                    document.getElementById('sound-label').textContent = this.audio.enabled ? 'Geluid Aan' : 'Gedempt';
+                    soundBtn.classList.toggle('active-mode', this.audio.enabled);
+                    if (this.audio.enabled) this.audio.playParchmentRustle(8);
+                });
+
+                const getColStep = () => (window.innerWidth <= 768 ? 305 : 384);
+                document.getElementById('btn-col-prev').addEventListener('click', () => {
+                    const step = this.direction === 'rtl' ? getColStep() : -getColStep();
+                    this.setTargetScroll(this.targetScrollLeft + step, true);
+                });
+                document.getElementById('btn-col-next').addEventListener('click', () => {
+                    const step = this.direction === 'rtl' ? -getColStep() : getColStep();
+                    this.setTargetScroll(this.targetScrollLeft + step, true);
+                });
+                document.getElementById('btn-scroll-start').addEventListener('click', () => this.scrollToStart(true));
+                document.getElementById('btn-scroll-end').addEventListener('click', () => this.scrollToEnd(true));
+
+                // Klikken op de voortgangsbalk onderaan
+                this.progressTrack.addEventListener('click', (e) => {
+                    const rect = this.progressTrack.getBoundingClientRect();
+                    const clickRatio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+                    const effectiveRatio = this.direction === 'rtl' ? (1 - clickRatio) : clickRatio;
+                    this.setTargetScroll(effectiveRatio * this.getMaxScroll(), true);
+                });
+
+                // 6. Modal voor Eigen Tekst / CMS Injectie testen
+                const modal = document.getElementById('cms-modal');
+                const openModal = () => {
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                };
+                const closeModal = () => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                };
+
+                document.getElementById('open-cms-modal').addEventListener('click', openModal);
+                document.getElementById('close-cms-modal').addEventListener('click', closeModal);
+                document.getElementById('cancel-cms-btn').addEventListener('click', closeModal);
+
+                document.getElementById('apply-cms-btn').addEventListener('click', () => {
+                    const customTitle = document.getElementById('custom-title').value.trim() || 'Eigen Schriftgedeelte';
+                    const rawText = document.getElementById('custom-body').value.trim();
+
+                    const lines = rawText.split(/\n+/).filter(Boolean);
+                    let customHtml = `
+                        <header class="scroll-header-banner">
+                            <span class="hebrew-crown">אֱלֹהִים • יְהוָה</span>
+                            <h2 class="scroll-book-title">${customTitle}</h2>
+                            <div class="scroll-book-subtitle">Geïnjecteerd vanuit elohim-yhwh-bijbel.nl</div>
+                        </header>
+                    `;
+
+                    lines.forEach((line, idx) => {
+                        const match = line.match(/^(\d+)\s+(.*)$/);
+                        const verseNum = match ? match[1] : (idx + 1);
+                        const verseContent = this.highlightDivineNames(match ? match[2] : line);
+
+                        if (idx === 0) {
+                            const firstChar = verseContent.charAt(0);
+                            const rest = verseContent.slice(1);
+                            customHtml += `<p class="verse-block"><span class="drop-cap">${firstChar}</span><span class="verse-num">${verseNum}</span>${rest}</p>`;
+                        } else {
+                            customHtml += `<p class="verse-block"><span class="verse-num">${verseNum}</span>${verseContent}</p>`;
+                        }
+                    });
+
+                    this.setContent(customHtml, { resetScroll: true });
+                    closeModal();
+                });
+
+                // Herbereken bij venstergrootte-wijziging (Responsive)
+                window.addEventListener('resize', () => this.updateScrollPhysics());
+            }
+        }
+
+        // Initialiseer bij laden en stel globaal beschikbaar voor eenvoudige CMS/API koppeling
+        window.addEventListener('DOMContentLoaded', () => {
+            const simulator = new BibleScrollSimulatorApp();
+
+            window.BibleScrollSimulator = {
+                setContent: (html, options) => simulator.setContent(html, options),
+                setDirection: (dir) => simulator.setDirection(dir),
+                scrollToStart: () => simulator.scrollToStart(true),
+                scrollToEnd: () => simulator.scrollToEnd(true),
+                loadSample: (key) => simulator.loadSamplePassage(key)
+            };
+        });
+    </script>
+</body>
+</html>
