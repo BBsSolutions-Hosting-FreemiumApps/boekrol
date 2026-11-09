@@ -707,6 +707,19 @@
             color: #fff7e6;
             box-shadow: 0 0 12px rgba(224, 166, 76, 0.35);
         }
+
+        /* Voorlezen: het vers dat nu klinkt en het woord dat nu klinkt.
+           Alleen kleur en schaduw (geen padding of rand), zodat de kolomindeling niet verspringt. */
+        #bible-content .reading-now {
+            background-color: rgba(224, 166, 76, 0.42);
+            box-shadow: -0.4rem 0 0 rgba(224, 166, 76, 0.42), 0.4rem 0 0 rgba(224, 166, 76, 0.42);
+            border-radius: 2px;
+        }
+
+        ::highlight(voorlees-woord) {
+            background-color: #a8301c;
+            color: #fff7e6;
+        }
     </style>
 </head>
 <body>
@@ -1425,6 +1438,42 @@
             }
 
             /**
+             * Rolt de boekrol alleen als het element (of het woord/de Range daarin) niet volledig in beeld is.
+             * Rolt naar het begin van de kolom, zodat er steeds hele kolommen zichtbaar zijn.
+             * Wordt door de voorleesfunctie gebruikt om met het voorlezen mee te rollen.
+             */
+            scrollToElement(el, range = null, smooth = true) {
+                if (!el || typeof el.getClientRects !== 'function') return;
+                let frags = Array.from(el.getClientRects());
+                if (!frags.length) return;
+
+                // Bij een woord: alleen de kolom waarin dat woord staat
+                if (range && typeof range.getClientRects === 'function') {
+                    const wr = range.getClientRects()[0];
+                    if (wr) {
+                        const cx = (wr.left + wr.right) / 2;
+                        const inColumn = frags.find(f => cx >= f.left && cx <= f.right);
+                        if (inColumn) frags = [inColumn];
+                    }
+                }
+
+                const left = Math.min(...frags.map(f => f.left));
+                const right = Math.max(...frags.map(f => f.right));
+
+                const vp = this.viewport.getBoundingClientRect();
+                const cs = getComputedStyle(this.viewport);
+                const visibleLeft = vp.left + (parseFloat(cs.paddingLeft) || 0);
+                const visibleRight = vp.right - (parseFloat(cs.paddingRight) || 0);
+
+                // Al volledig in beeld? Dan niet rollen
+                if (left >= visibleLeft - 2 && right <= visibleRight + 2) return;
+
+                const delta = this.direction === 'rtl' ? right - visibleRight : left - visibleLeft;
+                const next = Math.min(this.getMaxScroll(), Math.max(0, this.viewport.scrollLeft + delta));
+                this.setTargetScroll(next, smooth);
+            }
+
+            /**
              * Stelt de doel-scrollpositie in en start de vloeiende interpolatie-loop
              */
             setTargetScroll(newTarget, smooth = true) {
@@ -1809,6 +1858,7 @@
                 setDirection: (dir) => simulator.setDirection(dir),
                 scrollToStart: () => simulator.scrollToStart(true),
                 scrollToEnd: () => simulator.scrollToEnd(true),
+                scrollToElement: (el, range) => simulator.scrollToElement(el, range),
                 loadSample: (key) => simulator.loadSamplePassage(key)
             };
         });
@@ -1931,66 +1981,276 @@
 
         /* ==========================================
            VOORLEES FUNCTIE (Web Speech API)
+           Leest vers voor vers voor en markeert wat klinkt:
+           - het vers dat wordt voorgelezen (werkt in elke browser)
+           - het woord dat klinkt (als de stem woordgrenzen doorgeeft)
+           De boekrol rolt zelf mee naar de kolom waar het voorlezen is.
            ========================================== */
         (function() {
             const readAloudBtn = document.getElementById('read-aloud-btn');
             const readIcon = document.getElementById('read-icon');
             const stopIcon = document.getElementById('stop-icon');
             const readLabel = document.getElementById('read-label');
-            
-            let speechSynthesis = window.speechSynthesis;
-            let utterance = null;
-            let isReading = false;
+            const viewport = document.getElementById('scroll-viewport');
+            const content = document.getElementById('bible-content');
+            const synth = window.speechSynthesis;
 
-            if (readAloudBtn && speechSynthesis) {
-                readAloudBtn.addEventListener('click', () => {
-                    if (isReading) {
-                        // Stop voorlezen
-                        speechSynthesis.cancel();
-                        isReading = false;
-                        readIcon.classList.remove('hidden');
-                        stopIcon.classList.add('hidden');
-                        readLabel.textContent = 'Voorlezen';
-                    } else {
-                        // Start voorlezen
-                        const bibleContent = document.getElementById('bible-content');
-                        if (bibleContent) {
-                            // Haal alleen de tekst (zonder HTML tags)
-                            const text = bibleContent.textContent || bibleContent.innerText;
-                            if (text.trim()) {
-                                utterance = new SpeechSynthesisUtterance(text);
-                                utterance.lang = 'nl-NL';
-                                utterance.rate = 1;
-                                utterance.pitch = 1;
-                                
-                                // Voeg event listeners toe
-                                utterance.onstart = () => {
-                                    isReading = true;
-                                    readIcon.classList.add('hidden');
-                                    stopIcon.classList.remove('hidden');
-                                    readLabel.textContent = 'Stop';
-                                };
-                                
-                                utterance.onend = () => {
-                                    isReading = false;
-                                    readIcon.classList.remove('hidden');
-                                    stopIcon.classList.add('hidden');
-                                    readLabel.textContent = 'Voorlezen';
-                                };
-                                
-                                utterance.onerror = () => {
-                                    isReading = false;
-                                    readIcon.classList.remove('hidden');
-                                    stopIcon.classList.add('hidden');
-                                    readLabel.textContent = 'Voorlezen';
-                                };
-                                
-                                speechSynthesis.speak(utterance);
-                            }
-                        }
-                    }
-                });
+            if (!readAloudBtn || !viewport || !content) return;
+
+            // Deze browser kan niet voorlezen: geen knop tonen die niets doet
+            if (!synth || typeof SpeechSynthesisUtterance === 'undefined') {
+                readAloudBtn.classList.add('hidden');
+                return;
             }
+
+            const MAX_CHUNK = 170;          // lange verzen in stukken knippen (Chrome kapt lange uitingen af)
+            const FOLLOW_PAUSE_MS = 5000;   // na zelf rollen of klikken even niet automatisch meerollen
+            const hasWordHighlight = !!(window.CSS && CSS.highlights && typeof Highlight !== 'undefined');
+
+            let isReading = false;
+            let runId = 0;                  // maakt events van een vorige of afgebroken run ongeldig
+            let segments = [];
+            let utterance = null;           // referentie vasthouden, anders ruimt Chrome de events op
+            let activeBlock = null;
+            let lastUserAction = 0;
+            let voice = null;
+
+            /* ---------- Stem kiezen (bij voorkeur een lokale Nederlandse stem) ---------- */
+            function pickVoice() {
+                const nl = (synth.getVoices() || []).filter(v => /^nl([-_]|$)/i.test(v.lang));
+                const score = v => (v.localService ? 2 : 0) + (/^nl[-_]NL$/i.test(v.lang) ? 1 : 0);
+                nl.sort((a, b) => score(b) - score(a));
+                voice = nl[0] || null;
+            }
+            pickVoice();
+            if (typeof synth.addEventListener === 'function') {
+                synth.addEventListener('voiceschanged', pickVoice);
+            } else {
+                synth.onvoiceschanged = pickVoice;
+            }
+
+            /* ---------- Tekst verzamelen ---------- */
+
+            // Leesbare blokken in leesvolgorde: titel, tussenkopjes en verzen
+            function getBlocks() {
+                let blocks = content.querySelectorAll('.scroll-book-title, .section-heading, p.verse-block');
+                if (!blocks.length) blocks = content.querySelectorAll('h1, h2, h3, h4, p, li, blockquote');
+                return blocks.length ? Array.from(blocks) : [content];
+            }
+
+            // Tekstknopen van een blok zonder versnummers, met de beginpositie van elke knoop
+            function collectText(block) {
+                const nodes = [];
+                let text = '';
+                const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+                let n;
+                while ((n = walker.nextNode())) {
+                    if (n.parentElement && n.parentElement.closest('.verse-num')) continue;
+                    nodes.push({ node: n, start: text.length });
+                    text += n.nodeValue;
+                }
+                return { nodes, text };
+            }
+
+            // Knipt lange tekst bij zin- of woordgrenzen in stukken van hooguit MAX_CHUNK tekens
+            function splitText(text) {
+                const parts = [];
+                let start = 0;
+                while (start < text.length) {
+                    let end = Math.min(text.length, start + MAX_CHUNK);
+                    if (end < text.length) {
+                        const slice = text.slice(start, end);
+                        let cut = Math.max(
+                            slice.lastIndexOf('. '), slice.lastIndexOf('! '), slice.lastIndexOf('? '),
+                            slice.lastIndexOf('; '), slice.lastIndexOf(': '), slice.lastIndexOf(', ')
+                        );
+                        if (cut < MAX_CHUNK * 0.4) cut = slice.lastIndexOf(' ');
+                        if (cut > 0) end = start + cut + 1;
+                    }
+                    parts.push([start, end]);
+                    start = end;
+                }
+                return parts;
+            }
+
+            function buildSegments(blocks) {
+                const list = [];
+                blocks.forEach(block => {
+                    const { nodes, text } = collectText(block);
+                    if (!text.trim()) return;
+                    splitText(text).forEach(([from, to]) => {
+                        const piece = text.slice(from, to);
+                        if (piece.trim()) list.push({ block, nodes, text, from, to, piece });
+                    });
+                });
+                return list;
+            }
+
+            /* ---------- Positie in de tekst omzetten naar een DOM-Range ---------- */
+            function pointAt(nodes, offset, isEnd) {
+                for (let i = 0; i < nodes.length; i++) {
+                    const end = nodes[i].start + nodes[i].node.nodeValue.length;
+                    if (isEnd ? offset <= end : offset < end) {
+                        return { node: nodes[i].node, offset: Math.max(0, offset - nodes[i].start) };
+                    }
+                }
+                const last = nodes[nodes.length - 1];
+                return { node: last.node, offset: last.node.nodeValue.length };
+            }
+
+            function rangeFor(seg, absStart, absEnd) {
+                if (!seg.nodes.length) return null;
+                const a = pointAt(seg.nodes, absStart, false);
+                const b = pointAt(seg.nodes, absEnd, true);
+                const range = new Range();
+                range.setStart(a.node, a.offset);
+                range.setEnd(b.node, b.offset);
+                return range;
+            }
+
+            /* ---------- Markering en meerollen ---------- */
+            function setActiveBlock(block) {
+                if (activeBlock === block) return;
+                if (activeBlock) activeBlock.classList.remove('reading-now');
+                activeBlock = block;
+                if (block) block.classList.add('reading-now');
+            }
+
+            function setActiveWord(range) {
+                if (!hasWordHighlight) return;
+                if (range) CSS.highlights.set('voorlees-woord', new Highlight(range));
+                else CSS.highlights.delete('voorlees-woord');
+            }
+
+            function follow(block, range) {
+                if (Date.now() - lastUserAction < FOLLOW_PAUSE_MS) return;
+                const sim = window.BibleScrollSimulator;
+                if (sim && sim.scrollToElement) sim.scrollToElement(block, range);
+            }
+
+            function setUi(reading) {
+                readIcon.classList.toggle('hidden', reading);
+                stopIcon.classList.toggle('hidden', !reading);
+                readLabel.textContent = reading ? 'Stop' : 'Voorlezen';
+                readAloudBtn.classList.toggle('active-mode', reading);
+                readAloudBtn.setAttribute('aria-pressed', String(reading));
+            }
+
+            /* ---------- Waar beginnen? Bij het eerste vers dat in beeld begint ---------- */
+            function firstVisibleIndex() {
+                const vp = viewport.getBoundingClientRect();
+                const cs = getComputedStyle(viewport);
+                const left = vp.left + (parseFloat(cs.paddingLeft) || 0) - 2;
+                const right = vp.right - (parseFloat(cs.paddingRight) || 0) + 2;
+                const rtl = content.getAttribute('dir') === 'rtl';
+                let fallback = -1;
+
+                for (let i = 0; i < segments.length; i++) {
+                    if (i > 0 && segments[i].block === segments[i - 1].block) continue;
+                    const rects = segments[i].block.getClientRects();
+                    if (!rects.length) continue;
+                    const first = rects[0];
+                    const last = rects[rects.length - 1];
+                    const startsInView = rtl
+                        ? (first.right <= right && first.right > vp.left)
+                        : (first.left >= left && first.left < vp.right);
+                    if (startsInView) return i;
+                    const isBehind = rtl ? last.left >= vp.right : last.right <= vp.left;
+                    if (fallback < 0 && !isBehind) fallback = i;
+                }
+                return Math.max(0, fallback);
+            }
+
+            /* ---------- Voorlezen ---------- */
+
+            // Woordgrens van de stem: markeer dat woord en rol zo nodig mee
+            function markWord(seg, e) {
+                let abs = seg.from + e.charIndex;
+                while (abs < seg.to && /\s/.test(seg.text.charAt(abs))) abs++;
+                let end = abs + (e.charLength > 0 ? e.charLength : 0);
+                if (end <= abs) {
+                    const m = /^\S+/.exec(seg.text.slice(abs, seg.to));
+                    end = abs + (m ? m[0].length : 1);
+                }
+                const range = rangeFor(seg, abs, Math.min(end, seg.to));
+                if (!range) return;
+                setActiveWord(range);
+                follow(seg.block, range);
+            }
+
+            function speak(i, id) {
+                if (id !== runId || !isReading) return;
+                if (i >= segments.length) { stop(); return; }
+
+                const seg = segments[i];
+                setActiveBlock(seg.block);
+                setActiveWord(null);
+                follow(seg.block, null);
+
+                const u = new SpeechSynthesisUtterance(seg.piece);
+                if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = 'nl-NL'; }
+                u.rate = 1;
+                u.pitch = 1;
+
+                u.onboundary = (e) => {
+                    if (id !== runId) return;
+                    if (e.name && e.name !== 'word') return;
+                    markWord(seg, e);
+                };
+                u.onend = () => {
+                    if (id === runId) speak(i + 1, id);
+                };
+                u.onerror = () => {
+                    // Onderbroken door iets anders of de stem werkt niet: netjes stoppen
+                    if (id === runId) stop();
+                };
+
+                utterance = u;
+                synth.speak(u);
+            }
+
+            function start() {
+                segments = buildSegments(getBlocks());
+                if (!segments.length) return;
+
+                const first = firstVisibleIndex();
+                const id = ++runId;
+                isReading = true;
+                lastUserAction = 0;
+                setUi(true);
+
+                // Eerst eventuele hangende spraak opruimen; kort wachten zodat Chrome de nieuwe niet meeneemt
+                synth.cancel();
+                setTimeout(() => speak(first, id), 80);
+            }
+
+            function stop() {
+                isReading = false;
+                runId++;
+                synth.cancel();
+                utterance = null;
+                segments = [];
+                setActiveBlock(null);
+                setActiveWord(null);
+                setUi(false);
+            }
+
+            readAloudBtn.addEventListener('click', () => {
+                if (isReading) stop(); else start();
+            });
+
+            // Andere tekst geladen (ander hoofdstuk of eigen tekst): stoppen met voorlezen
+            new MutationObserver(() => { if (isReading) stop(); })
+                .observe(content, { childList: true });
+
+            // Zelf rollen of klikken? Dan even niet automatisch meerollen
+            const noteUserAction = () => { lastUserAction = Date.now(); };
+            ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(type => {
+                document.addEventListener(type, noteUserAction, { passive: true, capture: true });
+            });
+
+            // Pagina verlaten of herladen: stem stoppen
+            window.addEventListener('pagehide', () => synth.cancel());
         })();
     </script>
 </body>
