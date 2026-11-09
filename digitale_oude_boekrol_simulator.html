@@ -339,33 +339,29 @@
             width: 100%;
             height: 100%;
             overflow: hidden;
-            /* Gelaagde perkament/papyrus textuur in CSS */
-            background-color: #f0e4c8;
+            /* Gelaagde perkament/papyrus textuur in CSS - Optie 3: Geel + geen vlekken */
+            background-color: #f4e0b8;
             background-image: 
                 /* Donkere verouderde en licht verbrande boven- en onderrand */
                 linear-gradient(180deg, 
-                    rgba(48, 28, 12, 0.85) 0%, 
-                    rgba(92, 58, 30, 0.55) 2.2%, 
-                    rgba(158, 110, 62, 0.22) 5.5%, 
-                    rgba(240, 232, 216, 0) 14%, 
-                    rgba(240, 232, 216, 0) 86%, 
-                    rgba(158, 110, 62, 0.28) 94.5%, 
-                    rgba(92, 58, 30, 0.65) 97.8%, 
-                    rgba(48, 28, 12, 0.88) 100%
+                    rgba(48, 28, 12, 0.75) 0%, 
+                    rgba(92, 58, 30, 0.45) 2.2%, 
+                    rgba(158, 110, 62, 0.18) 5.5%, 
+                    rgba(244, 224, 184, 0) 14%, 
+                    rgba(244, 224, 184, 0) 86%, 
+                    rgba(158, 110, 62, 0.22) 94.5%, 
+                    rgba(92, 58, 30, 0.55) 97.8%, 
+                    rgba(48, 28, 12, 0.78) 100%
                 ),
-                /* Ouderdomsvlekken en vochtkringen (Foxing) - zo goed als onzichtbaar */
-                radial-gradient(circle at 14% 22%, rgba(145, 98, 52, 0.03) 0%, transparent 20%),
-                radial-gradient(circle at 82% 78%, rgba(130, 84, 44, 0.03) 0%, transparent 25%),
-                radial-gradient(circle at 48% 12%, rgba(108, 65, 34, 0.03) 0%, transparent 15%),
-                radial-gradient(circle at 65% 88%, rgba(112, 68, 36, 0.03) 0%, transparent 20%),
-                radial-gradient(ellipse at 50% 50%, rgba(248, 240, 228, 0.45) 0%, rgba(216, 196, 168, 0.28) 100%);
+                /* Centrale verlichting voor warm geel effect */
+                radial-gradient(ellipse at 50% 50%, rgba(250, 236, 208, 0.35) 0%, rgba(224, 200, 152, 0.20) 100%);
             
-            /* Verbrande en diepe sepia gloed langs de randen - zachter */
+            /* Verbrande randen - lichter gemaakt voor Optie 3 */
             box-shadow: 
-                inset 0 22px 32px -8px rgba(52, 25, 12, 0.75),
-                inset 0 -22px 32px -8px rgba(52, 25, 12, 0.78),
-                inset 0 4px 8px rgba(25, 12, 6, 0.85),
-                inset 0 -4px 8px rgba(25, 12, 6, 0.85);
+                inset 0 22px 32px -8px rgba(52, 25, 12, 0.55),
+                inset 0 -22px 32px -8px rgba(52, 25, 12, 0.58),
+                inset 0 4px 8px rgba(25, 12, 6, 0.65),
+                inset 0 -4px 8px rgba(25, 12, 6, 0.65);
 
             /* Gedetailleerd CSS clip-path voor eeuwenoude, gerafelde en ingescheurde perkamentranden */
             clip-path: polygon(
