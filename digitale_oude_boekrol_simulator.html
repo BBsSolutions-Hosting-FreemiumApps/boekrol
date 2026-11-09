@@ -2007,6 +2007,18 @@
             const FOLLOW_PAUSE_MS = 5000;   // na zelf rollen of klikken even niet automatisch meerollen
             const hasWordHighlight = !!(window.CSS && CSS.highlights && typeof Highlight !== 'undefined');
 
+            // Uitspraak voor de stem; de tekst op het scherm blijft ongewijzigd.
+            // Links: het woord zoals het in de tekst staat (hoofdletters maken niet uit, alleen letters gebruiken).
+            // Rechts: hoe de stem het moet zeggen. Voeg hier gerust meer woorden toe.
+            const UITSPRAAK = {
+                elohim: 'Elohiem',
+                yhwh: 'Jaweh',
+                jhwh: 'Jaweh',
+                yhvh: 'Jaweh',
+                jhvh: 'Jaweh'
+            };
+            const UITSPRAAK_RE = new RegExp('\\b(' + Object.keys(UITSPRAAK).join('|') + ')\\b', 'gi');
+
             let isReading = false;
             let runId = 0;                  // maakt events van een vorige of afgebroken run ongeldig
             let segments = [];
@@ -2073,6 +2085,30 @@
                 return parts;
             }
 
+            // Zet een stuk tekst om naar wat de stem moet zeggen (zie UITSPRAAK). 'map' geeft bij elke
+            // gesproken positie de bijbehorende positie in de echte tekst, zodat de woordmarkering klopt.
+            function toSpoken(piece) {
+                const map = [];
+                let spoken = '';
+                let last = 0;
+                const addPlain = (to) => {
+                    for (let k = last; k < to; k++) map.push(k);
+                    spoken += piece.slice(last, to);
+                };
+                UITSPRAAK_RE.lastIndex = 0;
+                let m;
+                while ((m = UITSPRAAK_RE.exec(piece))) {
+                    addPlain(m.index);
+                    const say = UITSPRAAK[m[1].toLowerCase()];
+                    for (let k = 0; k < say.length; k++) map.push(m.index);
+                    spoken += say;
+                    last = m.index + m[0].length;
+                }
+                addPlain(piece.length);
+                map.push(piece.length);
+                return { spoken, map };
+            }
+
             function buildSegments(blocks) {
                 const list = [];
                 blocks.forEach(block => {
@@ -2080,7 +2116,9 @@
                     if (!text.trim()) return;
                     splitText(text).forEach(([from, to]) => {
                         const piece = text.slice(from, to);
-                        if (piece.trim()) list.push({ block, nodes, text, from, to, piece });
+                        if (!piece.trim()) return;
+                        const { spoken, map } = toSpoken(piece);
+                        list.push({ block, nodes, text, from, to, spoken, map });
                     });
                 });
                 return list;
@@ -2165,14 +2203,12 @@
 
             // Woordgrens van de stem: markeer dat woord en rol zo nodig mee
             function markWord(seg, e) {
-                let abs = seg.from + e.charIndex;
+                if (typeof e.charIndex !== 'number') return;
+                // Gesproken positie terugvertalen naar de echte tekst (de uitspraak kan anders lang zijn)
+                let abs = seg.from + seg.map[Math.min(e.charIndex, seg.map.length - 1)];
                 while (abs < seg.to && /\s/.test(seg.text.charAt(abs))) abs++;
-                let end = abs + (e.charLength > 0 ? e.charLength : 0);
-                if (end <= abs) {
-                    const m = /^\S+/.exec(seg.text.slice(abs, seg.to));
-                    end = abs + (m ? m[0].length : 1);
-                }
-                const range = rangeFor(seg, abs, Math.min(end, seg.to));
+                const word = /^\S+/.exec(seg.text.slice(abs, seg.to));
+                const range = rangeFor(seg, abs, abs + (word ? word[0].length : 1));
                 if (!range) return;
                 setActiveWord(range);
                 follow(seg.block, range);
@@ -2187,7 +2223,7 @@
                 setActiveWord(null);
                 follow(seg.block, null);
 
-                const u = new SpeechSynthesisUtterance(seg.piece);
+                const u = new SpeechSynthesisUtterance(seg.spoken);
                 if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = 'nl-NL'; }
                 u.rate = 1;
                 u.pitch = 1;
