@@ -991,11 +991,12 @@
         /* Stem-instellingen (ElevenLabs) */
         .voice-dialog { background:#1c1410; color:#f3e3b8; border:1px solid #b8860b; border-radius:12px; padding:0; width:min(92vw,460px); max-height:90dvh; overflow:auto; box-shadow:0 20px 60px rgba(0,0,0,.7); }
         .voice-dialog::backdrop { background:rgba(0,0,0,.65); }
+        .voice-dialog [hidden] { display:none !important; }
         .voice-dialog form { padding:18px 18px 16px; display:flex; flex-direction:column; gap:10px; }
         .voice-dialog h2 { font-size:1.15rem; font-weight:700; color:#fcd34d; margin:0; }
         .voice-dialog label { display:flex; flex-direction:column; gap:4px; font-size:.85rem; }
         .voice-dialog label.voice-check { flex-direction:row; align-items:center; gap:8px; font-size:.95rem; }
-        .voice-dialog input[type=password], .voice-dialog input[type=text] { background:#0f0b08; color:#f3e3b8; border:1px solid #6b4f1d; border-radius:8px; padding:9px 10px; font-size:16px; width:100%; }
+        .voice-dialog input[type=password], .voice-dialog input[type=text], .voice-dialog select { background:#0f0b08; color:#f3e3b8; border:1px solid #6b4f1d; border-radius:8px; padding:9px 10px; font-size:16px; width:100%; }
         .voice-dialog .voice-note, .voice-dialog .voice-hint { font-size:.8rem; color:#d9c48f; margin:0; }
         .voice-dialog .voice-warn { font-size:.78rem; color:#fca5a5; margin:0; }
         .voice-dialog #voice-status { min-height:1.2em; font-size:.85rem; color:#fcd34d; margin:0; }
@@ -1063,10 +1064,19 @@
             <label>API-sleutel
                 <input type="password" id="voice-key" autocomplete="off" spellcheck="false" placeholder="sk_...">
             </label>
-            <label>Stem-ID
-                <input type="text" id="voice-id" autocomplete="off" spellcheck="false" placeholder="pNInz6obpgDQcLmHK2rE">
+            <label>Stem
+                <select id="voice-pick">
+                    <option value="nPczCjzI2devNBz1zQrb">Brian: diep en rustig (standaard)</option>
+                    <option value="pqHfZKP75CvOlQylNhV4">Bill: oudere, wijze stem</option>
+                    <option value="JBFqnCBsd6RMkjVDRZzb">George: warme verteller</option>
+                    <option value="onwK4e9ZLuTAKqWW03F9">Daniel: plechtig en helder</option>
+                    <option value="">Eigen stem-ID…</option>
+                </select>
             </label>
-            <p class="voice-hint">Standaard: Adam, een diepe mannenstem. Een andere stem kies je in de ElevenLabs Voice Library; kopieer daar het ID.</p>
+            <label id="voice-id-wrap">Eigen stem-ID
+                <input type="text" id="voice-id" autocomplete="off" spellcheck="false" placeholder="bijv. uit de ElevenLabs Voice Library">
+            </label>
+            <p class="voice-hint">Kies een stem en klik op Test stem. Een andere stem vind je in de ElevenLabs Voice Library; voeg hem toe aan je account en plak het ID hierboven.</p>
             <p class="voice-warn">De sleutel blijft alleen in deze browser bewaard en gaat rechtstreeks naar ElevenLabs. Zet hem nooit in de code van de website: elke bezoeker kan hem dan lezen en jouw tegoed opmaken.</p>
             <p id="voice-status" role="status"></p>
             <div class="voice-actions">
@@ -3161,7 +3171,8 @@
             }
 
             /* ---------- ElevenLabs-stem (optioneel, sleutel alleen in deze browser) ---------- */
-            const EL_DEFAULT_VOICE = 'pNInz6obpgDQcLmHK2rE';   // Adam
+            const EL_DEFAULT_VOICE = 'nPczCjzI2devNBz1zQrb';   // Brian: diepe, rustige vertellersstem
+            const EL_OLD_VOICES = ['pNInz6obpgDQcLmHK2rE'];     // Adam bestaat niet meer in nieuwe accounts
             const EL_MODEL = 'eleven_multilingual_v2';
             const EL_TEST_TEXT = 'In den beginne schiep God de hemel en de aarde.';
             const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
@@ -3172,7 +3183,10 @@
             };
             const elCfg = () => ({
                 key: (elStore.get('eleven-key', '') || '').trim(),
-                voice: (elStore.get('eleven-voice', '') || '').trim() || EL_DEFAULT_VOICE,
+                voice: (() => {
+                    const v = (elStore.get('eleven-voice', '') || '').trim();
+                    return v && EL_OLD_VOICES.indexOf(v) < 0 ? v : EL_DEFAULT_VOICE;
+                })(),
                 on: elStore.get('eleven-on', '1') !== '0'
             });
             let elFailed = false;       // bij een fout terugvallen op de browserstem tot de volgende start
@@ -3247,6 +3261,9 @@
                 const s = err && err.status;
                 if (s === 401) return 'ElevenLabs: de sleutel is niet geldig. Het voorlezen gaat verder met de browserstem.';
                 if (s === 402 || s === 429) return 'ElevenLabs: tegoed of limiet bereikt. Het voorlezen gaat verder met de browserstem.';
+                if (s === 404) return 'ElevenLabs: deze stem bestaat niet in je account. Kies een andere stem bij de stem-instellingen.';
+                if (s) return 'ElevenLabs gaf fout ' + s + '. Het voorlezen gaat verder met de browserstem.';
+                if (err && err.name === 'NotAllowedError') return 'De browser blokkeerde het afspelen. Klik nog eens op Voorlezen.';
                 return 'ElevenLabs is niet bereikbaar. Het voorlezen gaat verder met de browserstem.';
             }
 
@@ -3406,10 +3423,16 @@
             if (dlg && voiceBtn) {
                 const f = id => document.getElementById(id);
                 const status = msg => { f('voice-status').textContent = msg; };
+                const chosenVoice = () => f('voice-pick').value || f('voice-id').value.trim() || EL_DEFAULT_VOICE;
+                const syncPick = () => { f('voice-id-wrap').hidden = !!f('voice-pick').value; };
+                f('voice-pick').addEventListener('change', syncPick);
                 const openDlg = () => {
                     const c = elCfg();
                     f('voice-key').value = c.key;
-                    f('voice-id').value = elStore.get('eleven-voice', '') || '';
+                    const known = Array.from(f('voice-pick').options).map(o => o.value).filter(Boolean);
+                    if (known.indexOf(c.voice) >= 0) { f('voice-pick').value = c.voice; f('voice-id').value = ''; }
+                    else { f('voice-pick').value = ''; f('voice-id').value = c.voice; }
+                    syncPick();
                     f('voice-on').checked = c.on;
                     status(c.key ? '' : 'Nog geen sleutel ingevuld: de browserstem wordt gebruikt.');
                     if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
@@ -3418,8 +3441,7 @@
                 const save = () => {
                     const key = f('voice-key').value.trim();
                     if (key) elStore.set('eleven-key', key); else elStore.del('eleven-key');
-                    const vid = f('voice-id').value.trim();
-                    if (vid) elStore.set('eleven-voice', vid); else elStore.del('eleven-voice');
+                    elStore.set('eleven-voice', chosenVoice());
                     elStore.set('eleven-on', f('voice-on').checked ? '1' : '0');
                     elFailed = false;
                     status(key && f('voice-on').checked ? 'Opgeslagen. Voorlezen gebruikt nu de ElevenLabs-stem.' : 'Opgeslagen. Voorlezen gebruikt de browserstem.');
@@ -3435,7 +3457,7 @@
                     status('Sleutel gewist uit deze browser.');
                 });
                 f('voice-test').addEventListener('click', async () => {
-                    const cfg = { key: f('voice-key').value.trim(), voice: f('voice-id').value.trim() || EL_DEFAULT_VOICE };
+                    const cfg = { key: f('voice-key').value.trim(), voice: chosenVoice() };
                     if (!cfg.key) { status('Vul eerst een API-sleutel in.'); return; }
                     if (isReading) stop();
                     status('Stem ophalen…');
@@ -3449,8 +3471,14 @@
                         await player.play();
                         status('Klinkt het goed? Klik op Opslaan.');
                     } catch (e) {
-                        status(e && e.status === 401 ? 'De sleutel is niet geldig.' :
-                               e && (e.status === 402 || e.status === 429) ? 'Tegoed of limiet bereikt.' : 'Geen verbinding met ElevenLabs.');
+                        const s = e && e.status;
+                        status(s === 401 ? 'De sleutel is niet geldig, of mist de rechten voor tekst-naar-spraak.' :
+                               s === 402 || s === 429 ? 'Tegoed of limiet bereikt.' :
+                               s === 404 ? 'Deze stem bestaat niet in je account. Kies een andere stem.' :
+                               s ? 'ElevenLabs gaf fout ' + s + '.' :
+                               e && e.name === 'NotAllowedError' ? 'De browser blokkeerde het afspelen. Klik nog eens op Test stem.' :
+                               'Geen verbinding met ElevenLabs (' + (e && e.message ? e.message : 'onbekende fout') + '). Staat een adblocker of het Brave-schild aan?');
+                        console.warn('ElevenLabs-test mislukt:', e);
                     }
                 });
             }
