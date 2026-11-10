@@ -65,6 +65,7 @@
             position: relative;
             width: 100vw;
             height: 100vh;
+            height: 100dvh; /* zichtbare hoogte op mobiel: de adresbalk telt niet mee */
             display: flex;
             flex-direction: column;
             justify-content: space-between;
@@ -566,6 +567,7 @@
         #bible-content .scroll-header-banner {
             column-span: none;
             break-inside: avoid;
+            hyphens: manual; /* titels niet afbreken met een streepje */
             margin-bottom: 1.35rem;
             padding-bottom: 0.9rem;
             border-bottom: 2px double rgba(142, 96, 52, 0.55);
@@ -720,22 +722,289 @@
             background-color: #a8301c;
             color: #fff7e6;
         }
+
+        /* ==========================================
+           MOBIEL PASSEND MAKEN
+           ========================================== */
+
+        /* Horizontaal rollen: vegen wordt door JavaScript afgehandeld, zodat de rol per hele kolom vastklikt */
+        .scroll-viewport {
+            touch-action: none;
+            overscroll-behavior: contain;
+        }
+
+        @media (max-width: 768px) {
+            :root {
+                --parchment-font-size: 1.14rem;
+                --parchment-line-height: 1.75;
+            }
+
+            /* Smallere marge en dunnere perkamentrol: de kolom past precies tussen de stokken */
+            .scroll-viewport {
+                padding: 2.3rem 1.75rem 2.1rem 1.75rem;
+            }
+            .roller-left .rolled-parchment-wrap {
+                width: calc(14px + var(--roll-thickness-left) * 0.5);
+            }
+            .roller-right .rolled-parchment-wrap {
+                width: calc(14px + var(--roll-thickness-right) * 0.5);
+            }
+            .parchment-curve-left,
+            .parchment-curve-right {
+                width: 30px;
+            }
+
+            #bible-content .hebrew-crown {
+                font-size: 1.3rem;
+                letter-spacing: 0.1em;
+            }
+            #bible-content .scroll-book-title {
+                font-size: 1.22rem;
+            }
+            #bible-content .scroll-book-subtitle {
+                font-size: 0.72rem;
+                letter-spacing: 0.1em;
+            }
+        }
+
+        /* Lage schermen (telefoon liggend): bovenbalk op één regel, zodat de tekst de ruimte krijgt */
+        @media (max-height: 520px) {
+            .header-bar .brand-block {
+                display: none;
+            }
+            .header-bar .header-controls {
+                flex: 1 1 auto;
+                min-width: 0;
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                scrollbar-width: none;
+                padding-right: 6.5rem; /* ruimte voor de drijvende knoppen rechtsboven */
+            }
+            .header-bar .header-controls::-webkit-scrollbar {
+                display: none;
+            }
+            .header-bar .header-controls > * {
+                flex-shrink: 0;
+            }
+            .header-bar #passage-select {
+                flex: 1 1 9rem;
+                min-width: 9rem;
+                max-width: 16rem;
+            }
+            .floating-controls span {
+                display: none !important;
+            }
+            .scroll-viewport {
+                padding-top: 1.6rem;
+                padding-bottom: 1.4rem;
+            }
+            .roller-finial {
+                height: 34px;
+            }
+            #bible-content .scroll-header-banner {
+                margin-bottom: 0.8rem;
+                padding-bottom: 0.5rem;
+            }
+        }
+
+        /* ==========================================
+           VOLLEDIG SCHERM: balken weg, de boekrol vult het scherm
+           ========================================== */
+        html.fs-mode .scriptorium-desk .header-bar,
+        html.fs-mode .scriptorium-desk .footer-bar {
+            display: none !important;
+        }
+        html.fs-mode .scriptorium-desk .scroll-stage {
+            max-width: none;
+            height: auto !important;
+            padding: 0.35rem 0.75rem !important;
+        }
+        html.fs-mode .scriptorium-desk .scroll-assembly {
+            height: 96%;
+            max-height: none !important;
+        }
+        html.fs-mode #show-bars-btn {
+            display: none !important;
+        }
+        html.fs-mode .floating-controls {
+            opacity: 0.82;
+        }
+
+        @media (max-width: 768px) {
+            html.fs-mode .scriptorium-desk .scroll-stage {
+                padding: 0.25rem 0.4rem !important;
+            }
+            html.fs-mode .scriptorium-desk .scroll-assembly {
+                height: 98%;
+            }
+        }
+
+        /* ==========================================
+           VERTICAAL SCROLLEN: één doorlopende kolom, stokken boven en onder
+           ========================================== */
+        html.vertical-mode .scroll-viewport {
+            overflow-x: hidden;
+            overflow-y: auto;
+            touch-action: pan-y;
+            cursor: auto;
+            padding-left: 3rem;
+            padding-right: 3rem;
+            -webkit-overflow-scrolling: touch;
+        }
+        html.vertical-mode #bible-content {
+            height: auto;
+            columns: auto auto;
+            max-width: 44rem;
+            margin: 0 auto;
+            padding-bottom: 1.5rem;
+        }
+        html.vertical-mode .roller-assembly,
+        html.vertical-mode .parchment-curve-left,
+        html.vertical-mode .parchment-curve-right,
+        html.vertical-mode .edge-tension-indicator {
+            display: none;
+        }
+        html.vertical-mode .scroll-assembly {
+            justify-content: center;
+        }
+        html.vertical-mode .parchment-frame {
+            flex: 0 1 56rem;
+            margin: 0;
+            height: calc(100% - 40px);
+        }
+
+        @media (max-width: 768px) {
+            html.vertical-mode .scroll-viewport {
+                padding-left: 1.25rem;
+                padding-right: 1.25rem;
+            }
+        }
+
+        /* Horizontale houten stokken (alleen zichtbaar bij verticaal scrollen) */
+        .vroller {
+            display: none;
+            position: absolute;
+            left: -0.6rem;
+            right: -0.6rem;
+            height: 30px;
+            z-index: 30;
+            pointer-events: none;
+        }
+        html.vertical-mode .vroller {
+            display: block;
+        }
+        .vroller-top { top: -15px; }
+        .vroller-bottom { bottom: -15px; }
+
+        @media (max-width: 768px) {
+            .vroller {
+                left: -4px;
+                right: -4px;
+            }
+        }
+
+        /* Opgerold perkament om de stok: boven groeit het tijdens het lezen, onder krimpt het */
+        .vroller-wrap {
+            position: absolute;
+            left: 22px;
+            right: 22px;
+            border-radius: 4px;
+            background: linear-gradient(180deg, #5a3d22 0%, #966f45 15%, #d4b885 38%, #e8d4a8 52%, #b88c52 78%, #482d18 100%);
+            box-shadow:
+                inset 18px 0 20px -10px rgba(58, 34, 18, 0.9),
+                inset -18px 0 20px -10px rgba(58, 34, 18, 0.9),
+                0 6px 16px rgba(0, 0, 0, 0.7);
+            transition: height 0.08s linear;
+        }
+        .vroller-top .vroller-wrap {
+            top: 50%;
+            height: calc(9px + var(--roll-thickness-left) * 0.6);
+        }
+        .vroller-bottom .vroller-wrap {
+            bottom: 50%;
+            height: calc(9px + var(--roll-thickness-right) * 0.6);
+        }
+
+        .vroller-shaft {
+            position: absolute;
+            left: 8px;
+            right: 8px;
+            top: 50%;
+            height: 16px;
+            transform: translateY(-50%);
+            border-radius: 6px;
+            background-color: #6d482a;
+            background-image:
+                linear-gradient(180deg,
+                    rgba(40, 20, 10, 0.92) 0%,
+                    rgba(85, 45, 25, 0.55) 18%,
+                    rgba(255, 220, 178, 0.28) 38%,
+                    rgba(255, 235, 200, 0.42) 47%,
+                    rgba(150, 85, 45, 0.22) 64%,
+                    rgba(55, 25, 15, 0.78) 86%,
+                    rgba(30, 15, 8, 0.96) 100%
+                ),
+                repeating-linear-gradient(
+                    0deg,
+                    #5a351e 0px,
+                    #744c2c 6px,
+                    #4d2a18 11px,
+                    #86522f 18px,
+                    #653a20 24px,
+                    #4a2816 30px
+                );
+            background-size: 100% 100%, 100% 60px;
+            box-shadow: 0 0 14px rgba(0, 0, 0, 0.8);
+        }
+        .vroller-top .vroller-shaft {
+            background-position: 0 0, 0 var(--scroll-shift-left);
+        }
+        .vroller-bottom .vroller-shaft {
+            background-position: 0 0, 0 var(--scroll-shift-right);
+        }
+
+        /* Bronzen knoppen aan de uiteinden van de stok */
+        .vroller-shaft::before,
+        .vroller-shaft::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            width: 13px;
+            height: 28px;
+            transform: translateY(-50%);
+            border-radius: 6px;
+            background: linear-gradient(180deg, #3b2610 0%, #8c622b 22%, #e6c173 46%, #b3843b 65%, #4a3014 90%, #241507 100%);
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.75);
+        }
+        .vroller-shaft::before { left: -8px; }
+        .vroller-shaft::after { right: -8px; }
     </style>
 </head>
 <body>
 
     <!-- DRIJVENDE KNOPPEN (altijd zichtbaar, ook als balken verborgen) -->
-    <div class="fixed top-4 right-4 z-50 flex flex-col gap-2">
+    <div class="floating-controls fixed top-3 right-3 sm:top-4 sm:right-4 z-50 flex flex-row items-center gap-2">
         <!-- Toon Balken Knop (zichtbaar als header of footer verborgen is) -->
-        <button id="show-bars-btn" type="button" class="hidden gold-btn rounded-lg px-3 py-2 flex items-center gap-2 shadow-lg" title="Toon boven- en onderbalk">
+        <button id="show-bars-btn" type="button" class="hidden gold-btn rounded-lg px-3 py-2 flex items-center gap-2 shadow-lg" title="Toon boven- en onderbalk" aria-label="Toon boven- en onderbalk">
             <svg class="w-5 h-5 text-amber-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
             </svg>
-            <span>Balken</span>
+            <span class="hidden sm:inline">Balken</span>
+        </button>
+
+        <!-- Volledig Scherm Knop -->
+        <button id="fullscreen-btn" type="button" class="gold-btn rounded-lg px-3 py-2 flex items-center gap-2 shadow-lg" title="Volledig scherm aan/uit" aria-label="Volledig scherm" aria-pressed="false">
+            <svg id="fullscreen-icon-enter" class="w-5 h-5 text-amber-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4h4M20 8V4h-4M4 16v4h4M20 16v4h-4" />
+            </svg>
+            <svg id="fullscreen-icon-exit" class="w-5 h-5 text-amber-300 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8 4v4H4M16 4v4h4M8 20v-4H4M16 20v-4h4" />
+            </svg>
+            <span id="fullscreen-label" class="hidden lg:inline">Volledig scherm</span>
         </button>
         
         <!-- Voorlees Knop -->
-        <button id="read-aloud-btn" type="button" class="gold-btn rounded-lg px-3 py-2 flex items-center gap-2 shadow-lg" title="Voorlezen starten/stoppen">
+        <button id="read-aloud-btn" type="button" class="gold-btn rounded-lg px-3 py-2 flex items-center gap-2 shadow-lg" title="Voorlezen starten/stoppen" aria-label="Voorlezen starten of stoppen">
             <svg id="read-icon" class="w-5 h-5 text-amber-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" />
             </svg>
@@ -743,7 +1012,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                 <path stroke-linecap="round" stroke-linejoin="round" d="M9 10h.01M15 10h.01M9 14h6" />
             </svg>
-            <span id="read-label">Voorlezen</span>
+            <span id="read-label" class="hidden sm:inline">Voorlezen</span>
         </button>
     </div>
 
@@ -767,8 +1036,8 @@
         <header class="relative z-30 w-full px-3 pt-2.5 pb-1 header-bar">
             <div class="max-w-7xl mx-auto antique-panel rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
                 
-                <!-- Merknaam & Titel -->
-                <div class="flex items-center gap-3">
+                <!-- Merknaam & Titel (op mobiel ruimte vrijhouden voor de drijvende knoppen rechtsboven) -->
+                <div class="brand-block flex items-center gap-3 pr-24 sm:pr-0">
                     <div class="w-9 h-9 rounded-lg flex items-center justify-center bg-amber-950/80 border border-amber-600/40 text-amber-300 shadow-inner" title="Elohim-YHWH Bijbel Boekrol">
                         <!-- Boekrol Icoon -->
                         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -791,7 +1060,7 @@
                 </div>
 
                 <!-- Bedieningselementen -->
-                <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 font-sans text-xs">
+                <div class="header-controls flex flex-wrap items-center gap-1.5 sm:gap-2 font-sans text-xs">
                     <!-- Selecteer Bijbelgedeelte -->
                     <label for="passage-select" class="sr-only">Kies Schriftgedeelte</label>
                     <select id="passage-select" class="gold-btn rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-medium focus:outline-none cursor-pointer">
@@ -804,6 +1073,11 @@
                     <!-- Leesrichting Knop (LTR vs RTL Hebreeuwse rolrichting) -->
                     <button id="direction-toggle" type="button" class="gold-btn rounded-lg px-2.5 py-1.5 flex items-center gap-1.5" title="Wissel tussen Westerse (Links-naar-Rechts) en Hebreeuwse (Rechts-naar-Links) rolrichting">
                         <span id="direction-label">Richting: L → R</span>
+                    </button>
+
+                    <!-- Horizontaal rollen (kolommen) of verticaal scrollen -->
+                    <button id="layout-toggle" type="button" class="gold-btn rounded-lg px-2.5 py-1.5 flex items-center gap-1.5" title="Wissel tussen horizontaal rollen (kolommen) en verticaal scrollen" aria-pressed="false">
+                        <span id="layout-label">↔ Horizontaal</span>
                     </button>
 
                     <!-- Lettergrootte Knoppen -->
@@ -882,6 +1156,15 @@
 
                 <!-- HET PERKAMENT MET GERAFELDE RANDEN & KOLOMMEN -->
                 <div class="parchment-frame">
+                    <!-- Horizontale stokken boven en onder (alleen zichtbaar bij verticaal scrollen) -->
+                    <div class="vroller vroller-top" aria-hidden="true">
+                        <div class="vroller-wrap"></div>
+                        <div class="vroller-shaft"></div>
+                    </div>
+                    <div class="vroller vroller-bottom" aria-hidden="true">
+                        <div class="vroller-wrap"></div>
+                        <div class="vroller-shaft"></div>
+                    </div>
                     <div class="parchment-shadow-wrap">
                         <div class="parchment-sheet" id="parchment-sheet">
                             
@@ -942,7 +1225,7 @@
 
         <!-- ONDERSTE BALK: Boekrol Positie, Snelknoppen & Status -->
         <footer class="relative z-30 w-full px-3 pb-2.5 pt-1 footer-bar">
-            <div class="max-w-5xl mx-auto antique-panel rounded-xl px-4 py-2 flex flex-wrap items-center justify-between gap-3 font-sans text-xs text-amber-200/90">
+            <div class="max-w-5xl mx-auto antique-panel rounded-xl px-3 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 sm:gap-3 font-sans text-xs text-amber-200/90">
                 
                 <!-- Vorige / Begin Knoppen -->
                 <div class="flex items-center gap-1.5">
@@ -951,19 +1234,19 @@
                         <span class="hidden sm:inline">Begin</span>
                     </button>
                     <button id="btn-col-prev" type="button" class="gold-btn rounded-lg px-3 py-1.5 flex items-center gap-1 font-medium" title="Vorige kolom (Pijltje Links)">
-                        <span>◀</span>
-                        <span>Kolom</span>
+                        <span id="prev-arrow">◀</span>
+                        <span id="prev-label">Kolom</span>
                     </button>
                 </div>
 
                 <!-- Voortgangsindicator & Perkament Status -->
-                <div class="flex-1 max-w-md flex flex-col items-center gap-1">
+                <div class="order-first basis-full sm:order-none sm:flex-1 sm:max-w-md flex flex-col items-center gap-1">
                     <div class="w-full flex items-center justify-between text-[11px] text-amber-300/80 px-1">
-                        <span id="column-indicator">Kolom 1 van 1</span>
-                        <span id="limit-toast" class="text-amber-400 font-semibold opacity-0 transition-opacity duration-300">
-                            • Einde van de boekrol bereikt •
+                        <span id="column-indicator" class="whitespace-nowrap">Kolom 1 van 1</span>
+                        <span id="limit-toast" class="flex-1 min-w-0 px-1 text-center truncate text-amber-400 font-semibold opacity-0 transition-opacity duration-300">
+                            • Einde van de rol •
                         </span>
-                        <span id="scroll-percentage">0% afgerold</span>
+                        <span id="scroll-percentage" class="whitespace-nowrap">0% afgerold</span>
                     </div>
                     <div class="w-full h-2 bg-stone-950 rounded-full overflow-hidden border border-amber-700/40 p-0.5 cursor-pointer" id="progress-track" title="Klik om naar een positie op de boekrol te gaan">
                         <div id="progress-bar" class="h-full bg-gradient-to-r from-amber-700 via-amber-400 to-amber-600 rounded-full transition-all duration-75" style="width: 0%;"></div>
@@ -973,12 +1256,12 @@
                 <!-- Volgende / Einde Knoppen -->
                 <div class="flex items-center gap-1.5">
                     <button id="btn-col-next" type="button" class="gold-btn rounded-lg px-3 py-1.5 flex items-center gap-1 font-medium" title="Volgende kolom (Pijltje Rechts)">
-                        <span>Kolom</span>
-                        <span>▶</span>
+                        <span id="next-label">Kolom</span>
+                        <span id="next-arrow">▶</span>
                     </button>
                     <button id="btn-scroll-end" type="button" class="gold-btn rounded-lg px-2.5 py-1.5 flex items-center gap-1" title="Rol helemaal naar het einde">
                         <span class="hidden sm:inline">Einde</span>
-                        <span></span>
+                        <span>⏭</span>
                     </button>
                     
                     <!-- Verberg Onderbalk Knop -->
@@ -1303,9 +1586,26 @@
                 this.limitToast = document.getElementById('limit-toast');
                 this.rootStyle = document.documentElement.style;
 
+                // Onzichtbaar eindpunt achter de laatste kolom: zo krijgt die dezelfde marge als alle andere
+                this.endSpacer = document.createElement('div');
+                this.endSpacer.setAttribute('aria-hidden', 'true');
+                this.endSpacer.style.cssText = 'position:absolute;top:0;width:1px;height:1px;visibility:hidden;pointer-events:none;display:none;';
+                this.viewport.appendChild(this.endSpacer);
+
                 this.audio = new ScrollAudioEngine();
                 this.direction = 'ltr'; // 'ltr' of 'rtl'
-                this.fontSizeRem = 1.22;
+                this.layout = 'horizontal'; // 'horizontal' (kolommen) of 'vertical' (één doorlopende kolom)
+
+                // Lettergrootte: begin bij wat de CSS voor dit scherm instelt (op mobiel kleiner)
+                const cssFontSize = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--parchment-font-size'));
+                this.fontSizeRem = cssFontSize > 0 ? cssFontSize : 1.22;
+
+                // Leesplek onthouden, zodat die blijft staan bij draaien, volledig scherm of een andere weergave
+                this.lastAnchor = null;
+                this.anchorPos = null; // scrollpositie waarbij lastAnchor is vastgelegd of teruggezet
+                this.anchorTimer = null;
+                this.lastViewportWidth = 0;
+                this.lastScrollTop = 0;
 
                 // Scroll interpolatie (vloeiend traagheids-effect)
                 this.targetScrollLeft = 0;
@@ -1322,6 +1622,11 @@
                 this.limitBounceTimeout = null;
 
                 this.initEventListeners();
+
+                let savedLayout = null;
+                try { savedLayout = localStorage.getItem('scroll-layout'); } catch (e) { /* opslag niet beschikbaar */ }
+                this.setLayout(savedLayout === 'vertical' ? 'vertical' : 'horizontal', { keepPlace: false, save: false });
+
                 this.loadSamplePassage('genesis1');
             }
 
@@ -1385,6 +1690,8 @@
              */
             setContent(htmlString, options = { resetScroll: true }) {
                 this.contentEl.innerHTML = htmlString;
+                this.lastAnchor = null;
+                this.anchorPos = null;
 
                 if (options.direction) {
                     this.setDirection(options.direction);
@@ -1413,16 +1720,49 @@
             }
 
             /**
-             * Berekent maximale horizontale scroll-afstand
+             * Berekent de maximale scroll-afstand (horizontaal, of verticaal bij verticaal scrollen)
              */
             getMaxScroll() {
+                this.updateEndSpacer();
+                if (this.isVertical()) {
+                    return Math.max(0, this.viewport.scrollHeight - this.viewport.clientHeight);
+                }
                 return Math.max(0, this.viewport.scrollWidth - this.viewport.clientWidth);
+            }
+
+            /**
+             * Huidige scrollpositie langs de actieve as. (currentScrollLeft / targetScrollLeft
+             * houden bij verticaal scrollen de verticale positie bij.)
+             */
+            readScroll() {
+                return this.isVertical() ? this.viewport.scrollTop : this.viewport.scrollLeft;
+            }
+
+            writeScroll(value) {
+                if (this.isVertical()) {
+                    this.viewport.scrollTop = value;
+                } else {
+                    this.viewport.scrollLeft = value;
+                }
+            }
+
+            /**
+             * Stopt een lopende rol-animatie op de plek waar de boekrol nu is
+             */
+            stopAnimation() {
+                const pos = this.readScroll();
+                this.currentScrollLeft = pos;
+                this.targetScrollLeft = pos;
             }
 
             /**
              * Rolt naar het begin van de boekrol
              */
             scrollToStart(smooth = true) {
+                if (this.isVertical()) {
+                    this.setTargetScroll(0, smooth);
+                    return;
+                }
                 const maxScroll = this.getMaxScroll();
                 const startPos = this.direction === 'rtl' ? maxScroll : 0;
                 this.setTargetScroll(startPos, smooth);
@@ -1432,9 +1772,323 @@
              * Rolt naar het einde van de boekrol
              */
             scrollToEnd(smooth = true) {
+                if (this.isVertical()) {
+                    this.setTargetScroll(this.getMaxScroll(), smooth);
+                    return;
+                }
                 const maxScroll = this.getMaxScroll();
                 const endPos = this.direction === 'rtl' ? 0 : maxScroll;
                 this.setTargetScroll(endPos, smooth);
+            }
+
+            /* ---------- Weergave: horizontaal rollen of verticaal scrollen ---------- */
+
+            isVertical() {
+                return this.layout === 'vertical';
+            }
+
+            /**
+             * Wisselt tussen horizontaal rollen (kolommen) en verticaal scrollen (één doorlopende kolom).
+             * De leesplek blijft behouden.
+             */
+            setLayout(mode, options = {}) {
+                const next = mode === 'vertical' ? 'vertical' : 'horizontal';
+                const anchor = options.keepPlace === false ? null : this.currentAnchor();
+
+                this.layout = next;
+                document.documentElement.classList.toggle('vertical-mode', next === 'vertical');
+
+                // De andere as terug naar het begin en lopende rol-animatie stoppen
+                this.viewport.scrollLeft = 0;
+                this.viewport.scrollTop = 0;
+                this.currentScrollLeft = 0;
+                this.targetScrollLeft = 0;
+
+                const vertical = next === 'vertical';
+                const setText = (id, text) => {
+                    const el = document.getElementById(id);
+                    if (el) el.textContent = text;
+                };
+                setText('layout-label', vertical ? '↕ Verticaal' : '↔ Horizontaal');
+                setText('prev-arrow', vertical ? '▲' : '◀');
+                setText('prev-label', vertical ? 'Omhoog' : 'Kolom');
+                setText('next-label', vertical ? 'Omlaag' : 'Kolom');
+                setText('next-arrow', vertical ? '▼' : '▶');
+                const toggle = document.getElementById('layout-toggle');
+                if (toggle) {
+                    toggle.classList.toggle('active-mode', vertical);
+                    toggle.setAttribute('aria-pressed', String(vertical));
+                }
+
+                if (options.save !== false) {
+                    try { localStorage.setItem('scroll-layout', next); } catch (e) { /* opslag niet beschikbaar */ }
+                }
+
+                requestAnimationFrame(() => {
+                    this.lastAnchor = anchor;
+                    this.relayout(true);
+                });
+            }
+
+            /* ---------- Kolommen: exacte maten, zodat een kolom altijd precies in beeld past ---------- */
+
+            /**
+             * Meet de marges en de werkelijke kolombreedte. De browser rekt de kolommen uit tot ze het
+             * leesvlak precies vullen; 'pitch' is de afstand van het begin van een kolom tot de volgende.
+             */
+            getColumnMetrics() {
+                const vcs = getComputedStyle(this.viewport);
+                const padL = parseFloat(vcs.paddingLeft) || 0;
+                const padR = parseFloat(vcs.paddingRight) || 0;
+                const padT = parseFloat(vcs.paddingTop) || 0;
+                const padB = parseFloat(vcs.paddingBottom) || 0;
+
+                const ccs = getComputedStyle(this.contentEl);
+                const gap = parseFloat(ccs.columnGap) || 0;
+                const wanted = parseFloat(ccs.columnWidth) || 300;
+                const avail = Math.max(1, this.contentEl.getBoundingClientRect().width || (this.viewport.clientWidth - padL - padR));
+                const visible = Math.max(1, Math.floor((avail + gap) / (wanted + gap)));
+                const pitch = (avail + gap) / visible;
+
+                return { padL, padR, padT, padB, gap, avail, visible, pitch };
+            }
+
+            /**
+             * Rolt een aantal hele kolommen verder (+) of terug (-), precies uitgelijnd
+             */
+            goColumns(delta) {
+                const { pitch } = this.getColumnMetrics();
+                const max = this.getMaxScroll();
+                let target = (Math.round(this.targetScrollLeft / pitch) + delta) * pitch;
+                // Afrondingsverschil bij begin of einde niet als "einde bereikt" melden
+                if (Math.abs(target - max) < 2) target = max;
+                if (Math.abs(target) < 2) target = 0;
+                this.setTargetScroll(target, true);
+            }
+
+            /**
+             * Dichtstbijzijnde positie waarop hele kolommen in beeld staan
+             */
+            snapToColumn(pos) {
+                const { pitch } = this.getColumnMetrics();
+                return Math.min(this.getMaxScroll(), Math.max(0, Math.round(pos / pitch) * pitch));
+            }
+
+            /**
+             * Telt de kolommen aan de hand van de kolom waarin het laatste stukje tekst staat.
+             * Geeft null als dat niet te bepalen is.
+             */
+            countColumns() {
+                if (this.isVertical() || this.direction === 'rtl') return null;
+                let lastEl = this.contentEl.lastElementChild;
+                while (lastEl && !lastEl.getClientRects().length) lastEl = lastEl.previousElementSibling;
+                if (!lastEl) return null;
+
+                const rects = lastEl.getClientRects();
+                const { padL, pitch } = this.getColumnMetrics();
+                const vp = this.viewport.getBoundingClientRect();
+                const x = rects[rects.length - 1].left - (vp.left + padL) + this.viewport.scrollLeft;
+                return Math.max(1, Math.floor((x + 8) / pitch) + 1);
+            }
+
+            /**
+             * Zet het onzichtbare eindpunt precies achter de laatste kolom. Zonder dit telt de browser de
+             * rechtermarge niet mee en schuift de laatste kolom onder de rechter stok.
+             */
+            updateEndSpacer() {
+                if (!this.endSpacer) return;
+                const total = this.countColumns();
+                if (total === null) {
+                    this.endSpacer.style.display = 'none';
+                    return;
+                }
+                const { padL, padR, gap, pitch } = this.getColumnMetrics();
+                const left = `${Math.round(padL + total * pitch - gap + padR) - 1}px`;
+                if (this.endSpacer.style.left !== left) this.endSpacer.style.left = left;
+                if (this.endSpacer.style.display !== 'block') this.endSpacer.style.display = 'block';
+            }
+
+            /* ---------- Verticaal scrollen ---------- */
+
+            /**
+             * Eén "pagina" bij verticaal scrollen: het leesvlak min een regel overlap
+             */
+            getVerticalPageStep() {
+                const { padT, padB } = this.getColumnMetrics();
+                return Math.max(60, (this.viewport.clientHeight - padT - padB) * 0.9);
+            }
+
+            /* ---------- Leesplek onthouden en terugzetten ---------- */
+
+            /**
+             * Onthoudt welke tekst linksboven in het leesvlak staat
+             */
+            captureAnchor() {
+                if (this.direction === 'rtl') return null;
+                const vp = this.viewport.getBoundingClientRect();
+                if (!vp.width || !vp.height) return null;
+
+                const { padL, padT, avail } = this.getColumnMetrics();
+                const vertical = this.isVertical();
+                const left = vp.left + padL;
+                const top = vp.top + padT;
+                // Staat dit stukje tekst in de eerste zichtbare kolom (of bij verticaal scrollen: in beeld)?
+                const isAtReadingStart = (r) => !!r && r.bottom > top - 2 && r.top < vp.bottom
+                    && (vertical || (r.right > left - 2 && r.left < left + avail));
+
+                // Zoek de eerste echte tekst linksboven in het leesvlak (een paar regels proberen,
+                // want bovenaan kan witruimte boven een tussenkopje staan)
+                for (const dy of [6, 18, 32, 50, 72]) {
+                    const hit = this.caretAt(left + 6, top + dy);
+                    if (!hit || hit.node.nodeType !== Node.TEXT_NODE || !hit.node.nodeValue.trim()) continue;
+                    if (!this.contentEl.contains(hit.node)) continue;
+                    if (isAtReadingStart(this.anchorRect(hit))) return hit;
+                }
+
+                // Terugval: het eerste tekstblok dat daar (deels) staat
+                const blocks = this.contentEl.querySelectorAll('.scroll-header-banner, .section-heading, p, .scroll-colophon');
+                for (const el of blocks) {
+                    for (const r of el.getClientRects()) {
+                        if (isAtReadingStart(r)) return { node: el, offset: -1 };
+                    }
+                }
+                return null;
+            }
+
+            /**
+             * Tekstpositie onder een punt op het scherm (verschilt per browser)
+             */
+            caretAt(x, y) {
+                try {
+                    if (document.caretPositionFromPoint) {
+                        const pos = document.caretPositionFromPoint(x, y);
+                        return pos && pos.offsetNode ? { node: pos.offsetNode, offset: pos.offset } : null;
+                    }
+                    if (document.caretRangeFromPoint) {
+                        const range = document.caretRangeFromPoint(x, y);
+                        return range ? { node: range.startContainer, offset: range.startOffset } : null;
+                    }
+                } catch (e) {
+                    // Negeren: dan valt captureAnchor terug op het tekstblok
+                }
+                return null;
+            }
+
+            /**
+             * Onthoudt de leesplek zodra het rollen tot stilstand is gekomen
+             */
+            scheduleAnchorCapture() {
+                clearTimeout(this.anchorTimer);
+                this.anchorTimer = setTimeout(() => {
+                    if (this.isDragging || this.isAnimating) return;
+                    this.currentAnchor();
+                }, 180);
+            }
+
+            /**
+             * De leesplek van dit moment. Is er sinds de vorige keer niet gerold, dan blijft de eerder
+             * onthouden plek gelden; zo verschuift de tekst niet bij herhaald vergroten, verkleinen of draaien.
+             */
+            currentAnchor() {
+                const stillThere = this.lastAnchor && this.lastAnchor.node.isConnected
+                    && this.anchorPos !== null && Math.abs(this.readScroll() - this.anchorPos) < 1;
+                if (!stillThere) {
+                    this.lastAnchor = this.captureAnchor();
+                    this.anchorPos = this.lastAnchor ? this.readScroll() : null;
+                }
+                return this.lastAnchor;
+            }
+
+            anchorRect(anchor) {
+                if (!anchor || !anchor.node || !anchor.node.isConnected) return null;
+                try {
+                    if (anchor.node.nodeType === Node.TEXT_NODE) {
+                        const len = anchor.node.nodeValue.length;
+                        const start = Math.max(0, Math.min(anchor.offset, len - 1));
+                        const range = new Range();
+                        range.setStart(anchor.node, start);
+                        // Een spatie aan het eind van een regel heeft geen plek op het scherm: dan iets verder kijken
+                        for (const span of [1, 4, 16]) {
+                            range.setEnd(anchor.node, Math.min(len, start + span));
+                            const rect = range.getClientRects()[0];
+                            if (rect) return rect;
+                        }
+                        return anchor.node.parentElement ? anchor.node.parentElement.getClientRects()[0] || null : null;
+                    }
+                    const child = anchor.offset >= 0 ? anchor.node.childNodes[anchor.offset] : null;
+                    const el = child && child.nodeType === Node.ELEMENT_NODE ? child : anchor.node;
+                    return el.getClientRects()[0] || null;
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            /**
+             * Zet de onthouden leesplek weer in beeld: op de eerste zichtbare kolom, of bovenaan bij verticaal scrollen
+             */
+            restoreAnchor(anchor) {
+                const rect = this.anchorRect(anchor);
+                const vertical = this.isVertical();
+
+                if (!rect) {
+                    this.lastAnchor = null;
+                    this.anchorPos = null;
+                    if (!vertical && this.direction !== 'rtl') {
+                        this.setTargetScroll(this.snapToColumn(this.viewport.scrollLeft), false);
+                    }
+                    return;
+                }
+
+                const vp = this.viewport.getBoundingClientRect();
+                const { padL, padT, pitch } = this.getColumnMetrics();
+
+                if (vertical) {
+                    const top = this.viewport.scrollTop + rect.top - (vp.top + padT) - 4;
+                    this.setTargetScroll(Math.min(this.getMaxScroll(), Math.max(0, top)), false);
+                } else if (this.direction !== 'rtl') {
+                    const x = rect.left - (vp.left + padL) + this.viewport.scrollLeft;
+                    const index = Math.max(0, Math.floor((x + 8) / pitch));
+                    this.setTargetScroll(Math.min(this.getMaxScroll(), index * pitch), false);
+                }
+                this.anchorPos = this.readScroll();
+            }
+
+            /**
+             * Voert een wijziging uit die de tekst anders laat lopen (lettergrootte, weergave)
+             * en zet daarna de leesplek terug
+             */
+            keepPlace(change) {
+                const anchor = this.currentAnchor();
+                change();
+                requestAnimationFrame(() => {
+                    this.lastAnchor = anchor;
+                    this.relayout(true);
+                });
+            }
+
+            /**
+             * Het leesvlak is van grootte veranderd (draaien, volledig scherm, balken, lettertype geladen):
+             * kolommen opnieuw uitlijnen en de leesplek terugzetten
+             */
+            relayout(force = false) {
+                const width = this.viewport.clientWidth;
+                const widthChanged = width !== this.lastViewportWidth;
+                this.lastViewportWidth = width;
+
+                if (this.isDragging) {
+                    this.updateScrollPhysics();
+                    return;
+                }
+
+                if (this.isVertical()) {
+                    // Alleen als de regels anders zijn gaan lopen; anders staat de tekst al goed
+                    if (force || widthChanged) this.restoreAnchor(this.lastAnchor);
+                } else if (this.isAnimating && !force) {
+                    this.targetScrollLeft = this.snapToColumn(this.targetScrollLeft);
+                } else {
+                    this.restoreAnchor(this.lastAnchor);
+                }
+                this.updateScrollPhysics();
             }
 
             /**
@@ -1444,6 +2098,27 @@
              */
             scrollToElement(el, range = null, smooth = true) {
                 if (!el || typeof el.getClientRects !== 'function') return;
+
+                if (this.isVertical()) {
+                    const box = el.getBoundingClientRect();
+                    if (!box.height) return;
+                    const word = range && typeof range.getClientRects === 'function' ? range.getClientRects()[0] : null;
+                    const view = this.viewport.getBoundingClientRect();
+                    const { padT, padB } = this.getColumnMetrics();
+                    const top = view.top + padT;
+                    const bottom = view.bottom - padB;
+                    const target = word || box;
+
+                    // Al volledig in beeld? Dan niet scrollen
+                    if (target.top >= top - 2 && target.bottom <= bottom + 2) return;
+
+                    // Past het hele vers in beeld, dan het vers bovenaan; anders de regel van het woord
+                    const alignTop = (box.height <= bottom - top || !word) ? box.top : word.top;
+                    const next = this.viewport.scrollTop + alignTop - top - 6;
+                    this.setTargetScroll(Math.min(this.getMaxScroll(), Math.max(0, next)), smooth);
+                    return;
+                }
+
                 let frags = Array.from(el.getClientRects());
                 if (!frags.length) return;
 
@@ -1492,7 +2167,7 @@
 
                 if (!smooth) {
                     this.currentScrollLeft = newTarget;
-                    this.viewport.scrollLeft = newTarget;
+                    this.writeScroll(newTarget);
                     this.updateScrollPhysics();
                     return;
                 }
@@ -1510,16 +2185,19 @@
                 const diff = this.targetScrollLeft - this.currentScrollLeft;
 
                 if (Math.abs(diff) > 0.4 && !this.isDragging) {
-                    this.currentScrollLeft += diff * 0.16;
-                    this.viewport.scrollLeft = this.currentScrollLeft;
+                    // Het laatste stukje iets vlotter, zodat de kolom snel stil staat
+                    this.currentScrollLeft += diff * (Math.abs(diff) < 24 ? 0.3 : 0.16);
+                    this.writeScroll(this.currentScrollLeft);
                     this.audio.playParchmentRustle(diff * 0.35);
                     this.updateScrollPhysics();
                     requestAnimationFrame(() => this.animateScrollLoop());
                 } else if (!this.isDragging) {
                     this.currentScrollLeft = this.targetScrollLeft;
-                    this.viewport.scrollLeft = this.currentScrollLeft;
+                    this.writeScroll(this.currentScrollLeft);
                     this.isAnimating = false;
                     this.updateScrollPhysics();
+                    // Leesplek meteen onthouden, zodat een formaatwijziging vlak hierna op deze plek blijft
+                    this.currentAnchor();
                 } else {
                     this.isAnimating = false;
                 }
@@ -1529,17 +2207,18 @@
              * Werkt de 3D houten rollers, de dikte van het opgerolde perkament en de kolom-teller bij
              */
             updateScrollPhysics() {
-                const scrollLeft = this.viewport.scrollLeft;
+                const vertical = this.isVertical();
+                const scrollPos = vertical ? this.viewport.scrollTop : this.viewport.scrollLeft;
                 const maxScroll = this.getMaxScroll();
-                const progress = maxScroll > 0 ? Math.min(1, Math.max(0, scrollLeft / maxScroll)) : 0;
+                const progress = maxScroll > 0 ? Math.min(1, Math.max(0, scrollPos / maxScroll)) : 0;
 
-                // 1. Roteer het houtnerf-patroon op de linker en rechter houten rollers
-                const shiftPx = -(scrollLeft * 0.45) % 120;
+                // 1. Roteer het houtnerf-patroon op de houten rollers
+                const shiftPx = -(scrollPos * 0.45) % 120;
                 this.rootStyle.setProperty('--scroll-shift-left', `${shiftPx}px`);
                 this.rootStyle.setProperty('--scroll-shift-right', `${shiftPx}px`);
 
-                // 2. Pas de dikte van het opgerolde perkament rondom de linker en rechter roller dynamisch aan!
-                // Naarmate we verder naar rechts scrollen, wordt de linker rol dikker en de rechter rol dunner.
+                // 2. Pas de dikte van het opgerolde perkament rondom de rollers dynamisch aan!
+                // Naarmate we verder rollen, wordt de linker (of bovenste) rol dikker en de rechter (of onderste) dunner.
                 const minThick = 5;
                 const maxThick = 26;
                 const leftThick = minThick + progress * (maxThick - minThick);
@@ -1547,18 +2226,13 @@
                 this.rootStyle.setProperty('--roll-thickness-left', `${leftThick.toFixed(1)}px`);
                 this.rootStyle.setProperty('--roll-thickness-right', `${rightThick.toFixed(1)}px`);
 
-                // 3. Bereken huidige kolom & totale kolommen
-                const colWidth = window.innerWidth <= 768 ? 265 + 40 : 320 + 64;
-                const totalCols = Math.max(1, Math.round(this.viewport.scrollWidth / colWidth));
-                const rawCurrentCol = Math.min(totalCols, Math.max(1, Math.round(scrollLeft / colWidth) + 1));
-                const displayCol = this.direction === 'rtl' ? (totalCols - rawCurrentCol + 1) : rawCurrentCol;
-
+                // 3. Huidige kolom(men) & totaal aantal kolommen (of pagina's bij verticaal scrollen)
                 if (this.columnIndicator) {
-                    this.columnIndicator.textContent = `Kolom ${displayCol} van ${totalCols}`;
+                    this.columnIndicator.textContent = this.describePosition(scrollPos, maxScroll);
                 }
 
                 // 4. Voortgangsbalk en percentage
-                const effectiveProgress = this.direction === 'rtl' ? (1 - progress) : progress;
+                const effectiveProgress = (!vertical && this.direction === 'rtl') ? (1 - progress) : progress;
                 const pct = Math.round(effectiveProgress * 100);
                 if (this.progressBar) {
                     this.progressBar.style.width = `${pct}%`;
@@ -1569,23 +2243,50 @@
             }
 
             /**
+             * Tekst voor de teller: "Kolom 2 van 14", "Kolom 1–3 van 9" of "Pagina 3 van 8"
+             */
+            describePosition(scrollPos, maxScroll) {
+                if (this.isVertical()) {
+                    const step = this.getVerticalPageStep();
+                    const totalPages = Math.max(1, Math.ceil(maxScroll / step - 0.05) + 1);
+                    const page = Math.min(totalPages, Math.round(scrollPos / step) + 1);
+                    return `Pagina ${maxScroll > 0 && scrollPos >= maxScroll - 1 ? totalPages : page} van ${totalPages}`;
+                }
+
+                const { pitch, visible } = this.getColumnMetrics();
+                const totalCols = this.countColumns() || Math.max(1, Math.round(maxScroll / pitch) + visible);
+
+                if (this.direction === 'rtl') {
+                    const rawCol = Math.min(totalCols, Math.max(1, Math.round(scrollPos / pitch) + 1));
+                    return `Kolom ${totalCols - rawCol + 1} van ${totalCols}`;
+                }
+
+                const first = Math.min(totalCols, Math.max(1, Math.round(scrollPos / pitch) + 1));
+                const last = Math.min(totalCols, first + visible - 1);
+                return last > first
+                    ? `Kolom ${first}–${last} van ${totalCols}`
+                    : `Kolom ${first} van ${totalCols}`;
+            }
+
+            /**
              * Visuele en auditieve terugkoppeling wanneer het begin of einde van de boekrol wordt bereikt
              */
             triggerLimitEffect(side) {
                 this.audio.playLimitThud();
 
+                const axis = this.isVertical() ? 'Y' : 'X';
                 if (side === 'left') {
                     this.rootStyle.setProperty('--edge-tension-left', '1');
-                    this.contentEl.style.transform = 'translateX(7px)';
+                    this.contentEl.style.transform = `translate${axis}(7px)`;
                 } else {
                     this.rootStyle.setProperty('--edge-tension-right', '1');
-                    this.contentEl.style.transform = 'translateX(-7px)';
+                    this.contentEl.style.transform = `translate${axis}(-7px)`;
                 }
 
                 if (this.limitToast) {
                     this.limitToast.textContent = side === 'left'
-                        ? '• Begin van de boekrol bereikt •'
-                        : '• Einde van de boekrol bereikt •';
+                        ? '• Begin van de rol •'
+                        : '• Einde van de rol •';
                     this.limitToast.style.opacity = '1';
                 }
 
@@ -1606,6 +2307,11 @@
             initEventListeners() {
                 // 1. Zet verticaal muiswiel (wheel) om in vloeiend horizontaal scrollen
                 this.viewport.addEventListener('wheel', (e) => {
+                    if (this.isVertical()) {
+                        // Verticaal scrollen doet de browser zelf; een lopende animatie maakt plaats
+                        this.stopAnimation();
+                        return;
+                    }
                     e.preventDefault();
                     // Ondersteun zowel verticaal muiswiel (deltaY) als horizontaal trackpad (deltaX)
                     const primaryDelta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
@@ -1617,7 +2323,7 @@
 
                 // 2. Muis slepen (Drag-to-scroll op desktop)
                 this.viewport.addEventListener('mousedown', (e) => {
-                    if (e.button !== 0) return;
+                    if (e.button !== 0 || this.isVertical()) return;
                     this.isDragging = true;
                     this.viewport.classList.add('is-dragging');
                     this.dragStartX = e.pageX;
@@ -1669,18 +2375,28 @@
                     }
                 });
 
-                // 3. Touch-swipe ondersteuning voor mobiel en tablet
+                // 3. Touch-swipe ondersteuning voor mobiel en tablet.
+                // Opzij of omhoog/omlaag vegen rolt de boekrol; bij loslaten klikt hij vast op hele kolommen.
+                // (Bij verticaal scrollen doet de browser het zelf.)
                 let touchStartX = 0;
+                let touchStartY = 0;
                 let touchStartScroll = 0;
-                let lastTouchX = 0;
+                let touchAxis = null;
+                let lastTouchMoved = 0;
                 let lastTouchTime = 0;
                 let touchVelocity = 0;
 
                 this.viewport.addEventListener('touchstart', (e) => {
+                    if (this.isVertical()) {
+                        this.stopAnimation();
+                        return;
+                    }
                     if (e.touches.length !== 1) return;
                     this.isDragging = true;
                     touchStartX = e.touches[0].clientX;
-                    lastTouchX = touchStartX;
+                    touchStartY = e.touches[0].clientY;
+                    touchAxis = null;
+                    lastTouchMoved = 0;
                     lastTouchTime = performance.now();
                     touchVelocity = 0;
                     touchStartScroll = this.viewport.scrollLeft;
@@ -1689,16 +2405,25 @@
                 }, { passive: true });
 
                 this.viewport.addEventListener('touchmove', (e) => {
-                    if (!this.isDragging || e.touches.length !== 1) return;
-                    const currentX = e.touches[0].clientX;
-                    const dx = currentX - touchStartX;
+                    if (!this.isDragging || this.isVertical() || e.touches.length !== 1) return;
+                    const dx = e.touches[0].clientX - touchStartX;
+                    const dy = e.touches[0].clientY - touchStartY;
+
+                    // Eerst bepalen of er opzij of omhoog/omlaag geveegd wordt
+                    if (!touchAxis) {
+                        if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+                        touchAxis = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x';
+                    }
+
+                    // Omhoog vegen rolt verder, net als het muiswiel
+                    const moved = touchAxis === 'x' ? dx : dy * (this.direction === 'rtl' ? -1 : 1);
                     const now = performance.now();
                     const dt = Math.max(1, now - lastTouchTime);
-                    touchVelocity = (currentX - lastTouchX) / dt;
-                    lastTouchX = currentX;
+                    touchVelocity = (moved - lastTouchMoved) / dt;
+                    lastTouchMoved = moved;
                     lastTouchTime = now;
 
-                    const desired = touchStartScroll - dx;
+                    const desired = touchStartScroll - moved;
                     const maxScroll = this.getMaxScroll();
 
                     if (desired < 0) {
@@ -1717,33 +2442,77 @@
                     this.updateScrollPhysics();
                 }, { passive: true });
 
-                this.viewport.addEventListener('touchend', () => {
+                const endTouch = () => {
                     if (!this.isDragging) return;
                     this.isDragging = false;
-                    const momentum = -touchVelocity * 260;
-                    if (Math.abs(momentum) > 10) {
-                        this.setTargetScroll(this.currentScrollLeft + momentum, true);
-                    }
-                });
+                    if (this.isVertical()) return;
 
-                // 4. Toetsenbord navigatie (Pijltjes, Home, End)
+                    // Vinger stilgehouden voor het loslaten: geen uitrol-vaart meer
+                    if (performance.now() - lastTouchTime > 120) touchVelocity = 0;
+                    const momentum = -touchVelocity * 260;
+
+                    if (this.direction === 'rtl') {
+                        if (Math.abs(momentum) > 10) {
+                            this.setTargetScroll(this.currentScrollLeft + momentum, true);
+                        }
+                        return;
+                    }
+
+                    // Vastklikken op hele kolommen, zodat de tekst nooit half buiten beeld staat
+                    const { pitch, visible } = this.getColumnMetrics();
+                    const maxScroll = this.getMaxScroll();
+                    const maxIndex = Math.round(maxScroll / pitch);
+                    const startIndex = Math.round(touchStartScroll / pitch);
+                    const travelled = this.currentScrollLeft - touchStartScroll;
+
+                    let index = Math.round((this.currentScrollLeft + momentum) / pitch);
+                    // Duidelijke veeg die nog niet halverwege is: toch één kolom verder
+                    if (index === startIndex && Math.abs(travelled) > 30) {
+                        index += travelled > 0 ? 1 : -1;
+                    }
+                    // Per veeg hooguit zoveel kolommen als er in beeld staan
+                    index = Math.max(startIndex - visible, Math.min(startIndex + visible, index));
+                    index = Math.max(0, Math.min(maxIndex, index));
+                    this.setTargetScroll(Math.min(maxScroll, index * pitch), true);
+                };
+                this.viewport.addEventListener('touchend', endTouch);
+                this.viewport.addEventListener('touchcancel', endTouch);
+
+                // 4. Toetsenbord navigatie (Pijltjes, Page Up/Down, Home, End)
                 window.addEventListener('keydown', (e) => {
                     // Niet onderscheppen als de CMS-modal geopend is
                     if (!document.getElementById('cms-modal').classList.contains('hidden')) return;
+                    // Ook niet tijdens typen of kiezen in een formulierveld
+                    const tag = e.target && e.target.tagName;
+                    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
-                    const colStep = window.innerWidth <= 768 ? 305 : 384;
-                    if (e.key === 'ArrowRight') {
-                        e.preventDefault();
-                        this.setTargetScroll(this.targetScrollLeft + colStep, true);
-                    } else if (e.key === 'ArrowLeft') {
-                        e.preventDefault();
-                        this.setTargetScroll(this.targetScrollLeft - colStep, true);
-                    } else if (e.key === 'Home') {
+                    if (e.key === 'Home') {
                         e.preventDefault();
                         this.scrollToStart(true);
-                    } else if (e.key === 'End') {
+                        return;
+                    }
+                    if (e.key === 'End') {
                         e.preventDefault();
                         this.scrollToEnd(true);
+                        return;
+                    }
+
+                    if (this.isVertical()) {
+                        const page = this.getVerticalPageStep();
+                        const moves = { ArrowDown: 90, ArrowUp: -90, PageDown: page, PageUp: -page };
+                        if (Object.prototype.hasOwnProperty.call(moves, e.key)) {
+                            e.preventDefault();
+                            this.setTargetScroll(this.targetScrollLeft + moves[e.key], true);
+                        }
+                        return;
+                    }
+
+                    if (e.key === 'ArrowRight') {
+                        e.preventDefault();
+                        this.goColumns(1);
+                    } else if (e.key === 'ArrowLeft') {
+                        e.preventDefault();
+                        this.goColumns(-1);
                     }
                 });
 
@@ -1756,17 +2525,19 @@
                     this.setDirection(this.direction === 'ltr' ? 'rtl' : 'ltr');
                 });
 
-                document.getElementById('font-increase').addEventListener('click', () => {
-                    this.fontSizeRem = Math.min(1.65, this.fontSizeRem + 0.08);
-                    this.rootStyle.setProperty('--parchment-font-size', `${this.fontSizeRem.toFixed(2)}rem`);
-                    setTimeout(() => this.updateScrollPhysics(), 60);
+                document.getElementById('layout-toggle').addEventListener('click', () => {
+                    this.setLayout(this.isVertical() ? 'horizontal' : 'vertical');
                 });
 
-                document.getElementById('font-decrease').addEventListener('click', () => {
-                    this.fontSizeRem = Math.max(0.95, this.fontSizeRem - 0.08);
-                    this.rootStyle.setProperty('--parchment-font-size', `${this.fontSizeRem.toFixed(2)}rem`);
-                    setTimeout(() => this.updateScrollPhysics(), 60);
-                });
+                // Lettergrootte: de leesplek blijft staan en de kolommen passen weer precies
+                const changeFontSize = (delta) => {
+                    this.fontSizeRem = Math.min(1.65, Math.max(0.95, this.fontSizeRem + delta));
+                    this.keepPlace(() => {
+                        this.rootStyle.setProperty('--parchment-font-size', `${this.fontSizeRem.toFixed(2)}rem`);
+                    });
+                };
+                document.getElementById('font-increase').addEventListener('click', () => changeFontSize(0.08));
+                document.getElementById('font-decrease').addEventListener('click', () => changeFontSize(-0.08));
 
                 const soundBtn = document.getElementById('sound-toggle');
                 soundBtn.addEventListener('click', () => {
@@ -1778,15 +2549,16 @@
                     if (this.audio.enabled) this.audio.playParchmentRustle(8);
                 });
 
-                const getColStep = () => (window.innerWidth <= 768 ? 305 : 384);
-                document.getElementById('btn-col-prev').addEventListener('click', () => {
-                    const step = this.direction === 'rtl' ? getColStep() : -getColStep();
-                    this.setTargetScroll(this.targetScrollLeft + step, true);
-                });
-                document.getElementById('btn-col-next').addEventListener('click', () => {
-                    const step = this.direction === 'rtl' ? -getColStep() : getColStep();
-                    this.setTargetScroll(this.targetScrollLeft + step, true);
-                });
+                // Vorige / volgende: precies één kolom (of één pagina bij verticaal scrollen)
+                const stepPage = (dir) => {
+                    if (this.isVertical()) {
+                        this.setTargetScroll(this.targetScrollLeft + dir * this.getVerticalPageStep(), true);
+                    } else {
+                        this.goColumns(this.direction === 'rtl' ? -dir : dir);
+                    }
+                };
+                document.getElementById('btn-col-prev').addEventListener('click', () => stepPage(-1));
+                document.getElementById('btn-col-next').addEventListener('click', () => stepPage(1));
                 document.getElementById('btn-scroll-start').addEventListener('click', () => this.scrollToStart(true));
                 document.getElementById('btn-scroll-end').addEventListener('click', () => this.scrollToEnd(true));
 
@@ -1794,8 +2566,15 @@
                 this.progressTrack.addEventListener('click', (e) => {
                     const rect = this.progressTrack.getBoundingClientRect();
                     const clickRatio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-                    const effectiveRatio = this.direction === 'rtl' ? (1 - clickRatio) : clickRatio;
-                    this.setTargetScroll(effectiveRatio * this.getMaxScroll(), true);
+                    if (this.isVertical()) {
+                        this.setTargetScroll(clickRatio * this.getMaxScroll(), true);
+                        return;
+                    }
+                    if (this.direction === 'rtl') {
+                        this.setTargetScroll((1 - clickRatio) * this.getMaxScroll(), true);
+                        return;
+                    }
+                    this.setTargetScroll(this.snapToColumn(clickRatio * this.getMaxScroll()), true);
                 });
 
                 // 6. Modal voor Eigen Tekst / CMS Injectie testen
@@ -1844,8 +2623,32 @@
                     closeModal();
                 });
 
-                // Herbereken bij venstergrootte-wijziging (Responsive)
+                // Herbereken bij venstergrootte-wijziging (Responsive): draaien, volledig scherm, balken tonen/verbergen.
+                // De kolommen passen daarna weer precies en de leesplek blijft staan.
                 window.addEventListener('resize', () => this.updateScrollPhysics());
+                if (typeof ResizeObserver !== 'undefined') {
+                    new ResizeObserver(() => this.relayout()).observe(this.viewport);
+                }
+                window.addEventListener('load', () => this.relayout());
+                if (document.fonts && document.fonts.ready) {
+                    document.fonts.ready.then(() => this.relayout()).catch(() => {});
+                }
+
+                // Leesplek bijhouden zodra het rollen tot stilstand komt; bij verticaal scrollen ook de tellers
+                this.viewport.addEventListener('scroll', () => {
+                    if (this.isVertical()) {
+                        const top = this.viewport.scrollTop;
+                        if (!this.isAnimating) {
+                            // Zelf gescrold (vinger, muiswiel of toetsen): positie en tellers bijwerken
+                            this.currentScrollLeft = top;
+                            this.targetScrollLeft = top;
+                            this.audio.playParchmentRustle((top - this.lastScrollTop) * 0.35);
+                            this.updateScrollPhysics();
+                        }
+                        this.lastScrollTop = top;
+                    }
+                    this.scheduleAnchorCapture();
+                }, { passive: true });
             }
         }
 
@@ -1856,6 +2659,7 @@
             window.BibleScrollSimulator = {
                 setContent: (html, options) => simulator.setContent(html, options),
                 setDirection: (dir) => simulator.setDirection(dir),
+                setLayout: (mode) => simulator.setLayout(mode),
                 scrollToStart: () => simulator.scrollToStart(true),
                 scrollToEnd: () => simulator.scrollToEnd(true),
                 scrollToElement: (el, range) => simulator.scrollToElement(el, range),
@@ -1977,6 +2781,79 @@
                     showBarsBtn.classList.add('hidden');
                 });
             }
+        })();
+
+        /* ==========================================
+           VOLLEDIG SCHERM
+           Verbergt de boven- en onderbalk zodat de boekrol het hele scherm vult, en vraagt de browser
+           om echt volledig scherm. Waar de browser dat niet toestaat (bijv. iPhone) blijft de
+           schermvullende leesweergave werken.
+           ========================================== */
+        (function() {
+            const btn = document.getElementById('fullscreen-btn');
+            if (!btn) return;
+
+            const root = document.documentElement;
+            const enterIcon = document.getElementById('fullscreen-icon-enter');
+            const exitIcon = document.getElementById('fullscreen-icon-exit');
+            const label = document.getElementById('fullscreen-label');
+            let wasNative = false;
+
+            const nativeElement = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+
+            function setUi(on) {
+                root.classList.toggle('fs-mode', on);
+                enterIcon.classList.toggle('hidden', on);
+                exitIcon.classList.toggle('hidden', !on);
+                btn.classList.toggle('active-mode', on);
+                btn.setAttribute('aria-pressed', String(on));
+                btn.setAttribute('aria-label', on ? 'Volledig scherm sluiten' : 'Volledig scherm');
+                if (label) label.textContent = on ? 'Sluiten' : 'Volledig scherm';
+            }
+
+            function enter() {
+                setUi(true);
+                try {
+                    const request = root.requestFullscreen || root.webkitRequestFullscreen;
+                    if (request) {
+                        const result = request.call(root);
+                        if (result && typeof result.catch === 'function') result.catch(() => {});
+                    }
+                } catch (e) {
+                    // Geen echt volledig scherm: de schermvullende leesweergave blijft aan
+                }
+            }
+
+            function exit() {
+                setUi(false);
+                try {
+                    if (nativeElement()) {
+                        const leave = document.exitFullscreen || document.webkitExitFullscreen;
+                        const result = leave.call(document);
+                        if (result && typeof result.catch === 'function') result.catch(() => {});
+                    }
+                } catch (e) {
+                    // Negeren
+                }
+            }
+
+            btn.addEventListener('click', () => {
+                if (root.classList.contains('fs-mode')) exit(); else enter();
+            });
+
+            // Via Esc of de terugknop uit het echte volledig scherm: ook de leesweergave sluiten
+            const onNativeChange = () => {
+                const isNative = !!nativeElement();
+                if (!isNative && wasNative && root.classList.contains('fs-mode')) setUi(false);
+                wasNative = isNative;
+            };
+            document.addEventListener('fullscreenchange', onNativeChange);
+            document.addEventListener('webkitfullscreenchange', onNativeChange);
+
+            // Esc sluit ook de leesweergave als de browser geen echt volledig scherm gaf
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && root.classList.contains('fs-mode') && !nativeElement()) exit();
+            });
         })();
 
         /* ==========================================
@@ -2180,6 +3057,7 @@
                 const cs = getComputedStyle(viewport);
                 const left = vp.left + (parseFloat(cs.paddingLeft) || 0) - 2;
                 const right = vp.right - (parseFloat(cs.paddingRight) || 0) + 2;
+                const top = vp.top + (parseFloat(cs.paddingTop) || 0) - 6;
                 const rtl = content.getAttribute('dir') === 'rtl';
                 let fallback = -1;
 
@@ -2189,11 +3067,13 @@
                     if (!rects.length) continue;
                     const first = rects[0];
                     const last = rects[rects.length - 1];
-                    const startsInView = rtl
+                    // Horizontaal: begint in een zichtbare kolom. Verticaal: begint op een zichtbare regel.
+                    const startsInColumn = rtl
                         ? (first.right <= right && first.right > vp.left)
                         : (first.left >= left && first.left < vp.right);
-                    if (startsInView) return i;
-                    const isBehind = rtl ? last.left >= vp.right : last.right <= vp.left;
+                    const startsOnScreen = first.top >= top && first.top < vp.bottom;
+                    if (startsInColumn && startsOnScreen) return i;
+                    const isBehind = (rtl ? last.left >= vp.right : last.right <= vp.left) || last.bottom <= top;
                     if (fallback < 0 && !isBehind) fallback = i;
                 }
                 return Math.max(0, fallback);
