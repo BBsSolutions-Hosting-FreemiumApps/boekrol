@@ -778,7 +778,7 @@
                 flex-wrap: nowrap;
                 overflow-x: auto;
                 scrollbar-width: none;
-                padding-right: 6.5rem; /* ruimte voor de drijvende knoppen rechtsboven */
+                margin-right: 14rem; /* ruimte voor de drijvende knoppen rechtsboven */
             }
             .header-bar .header-controls::-webkit-scrollbar {
                 display: none;
@@ -791,7 +791,7 @@
                 min-width: 9rem;
                 max-width: 16rem;
             }
-            .floating-controls span {
+            .floating-controls span:not(#read-speed-label) {
                 display: none !important;
             }
             .scroll-viewport {
@@ -978,6 +978,32 @@
         }
         .vroller-shaft::before { left: -8px; }
         .vroller-shaft::after { right: -8px; }
+
+        /* Vier drijvende knoppen: op een smalle telefoon compacter, zodat de titel ruimte houdt */
+        @media (max-width: 639px) {
+            .floating-controls { gap: 0.35rem; }
+            .floating-controls .gold-btn { padding: 0.45rem 0.5rem; }
+            #read-speed-label { font-size: 0.8rem; }
+            .header-bar .brand-block { padding-right: 10.75rem; } /* ruimte voor de vier drijvende knoppen */
+            .header-bar .brand-block h1 { font-size: 0.72rem; letter-spacing: 0.05em; }
+        }
+
+        /* Stem-instellingen (ElevenLabs) */
+        .voice-dialog { background:#1c1410; color:#f3e3b8; border:1px solid #b8860b; border-radius:12px; padding:0; width:min(92vw,460px); max-height:90dvh; overflow:auto; box-shadow:0 20px 60px rgba(0,0,0,.7); }
+        .voice-dialog::backdrop { background:rgba(0,0,0,.65); }
+        .voice-dialog form { padding:18px 18px 16px; display:flex; flex-direction:column; gap:10px; }
+        .voice-dialog h2 { font-size:1.15rem; font-weight:700; color:#fcd34d; margin:0; }
+        .voice-dialog label { display:flex; flex-direction:column; gap:4px; font-size:.85rem; }
+        .voice-dialog label.voice-check { flex-direction:row; align-items:center; gap:8px; font-size:.95rem; }
+        .voice-dialog input[type=password], .voice-dialog input[type=text] { background:#0f0b08; color:#f3e3b8; border:1px solid #6b4f1d; border-radius:8px; padding:9px 10px; font-size:16px; width:100%; }
+        .voice-dialog .voice-note, .voice-dialog .voice-hint { font-size:.8rem; color:#d9c48f; margin:0; }
+        .voice-dialog .voice-warn { font-size:.78rem; color:#fca5a5; margin:0; }
+        .voice-dialog #voice-status { min-height:1.2em; font-size:.85rem; color:#fcd34d; margin:0; }
+        .voice-dialog .voice-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:4px; }
+        .voice-dialog .voice-actions button { flex:1 1 auto; background:#2b1d0f; color:#fcd34d; border:1px solid #b8860b; border-radius:8px; padding:9px 12px; font-size:.9rem; cursor:pointer; }
+        .voice-dialog .voice-actions button:hover { background:#3d2a14; }
+        .voice-dialog .voice-actions #voice-save { background:#b8860b; color:#1c1410; font-weight:700; }
+        #voice-toast { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:100; max-width:min(92vw,440px); background:#1c1410; color:#fde68a; border:1px solid #b8860b; border-radius:10px; padding:10px 14px; font-size:.9rem; box-shadow:0 10px 30px rgba(0,0,0,.6); }
     </style>
 </head>
 <body>
@@ -1003,6 +1029,13 @@
             <span id="fullscreen-label" class="hidden lg:inline">Volledig scherm</span>
         </button>
         
+        <!-- Stem-instellingen -->
+        <button id="read-voice-btn" type="button" class="gold-btn rounded-lg px-3 py-2 flex items-center gap-2 shadow-lg" title="Voorleesstem instellen (ElevenLabs)" aria-label="Voorleesstem instellen">
+            <svg class="w-5 h-5 text-amber-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18M8 8v8M4 10.5v3M16 7v10M20 10v4" />
+            </svg>
+        </button>
+
         <!-- Afspeelsnelheid voorlezen -->
         <button id="read-speed-btn" type="button" class="gold-btn rounded-lg px-3 py-2 flex items-center gap-1 shadow-lg" title="Voorleessnelheid: 0,8 / 0,9 / 1,0 / 1,1" aria-label="Voorleessnelheid wisselen">
             <span id="read-speed-label" class="font-semibold text-amber-300 tabular-nums">1,0×</span>
@@ -1020,6 +1053,30 @@
             <span id="read-label" class="hidden sm:inline">Voorlezen</span>
         </button>
     </div>
+
+    <!-- Stem-instellingen: optionele ElevenLabs-stem voor een meer bijbelse voorlezer -->
+    <dialog id="voice-dialog" class="voice-dialog" aria-labelledby="voice-title">
+        <form method="dialog" id="voice-form" onsubmit="return false">
+            <h2 id="voice-title">Bijbelse voorleesstem</h2>
+            <p class="voice-note">Met een ElevenLabs-stem klinkt het voorlezen als een echte voorlezer, met woordmarkering en de snelheidsknop. Zonder sleutel gebruikt de boekrol de stem van je browser.</p>
+            <label class="voice-check"><input type="checkbox" id="voice-on"> ElevenLabs-stem gebruiken</label>
+            <label>API-sleutel
+                <input type="password" id="voice-key" autocomplete="off" spellcheck="false" placeholder="sk_...">
+            </label>
+            <label>Stem-ID
+                <input type="text" id="voice-id" autocomplete="off" spellcheck="false" placeholder="pNInz6obpgDQcLmHK2rE">
+            </label>
+            <p class="voice-hint">Standaard: Adam, een diepe mannenstem. Een andere stem kies je in de ElevenLabs Voice Library; kopieer daar het ID.</p>
+            <p class="voice-warn">De sleutel blijft alleen in deze browser bewaard en gaat rechtstreeks naar ElevenLabs. Zet hem nooit in de code van de website: elke bezoeker kan hem dan lezen en jouw tegoed opmaken.</p>
+            <p id="voice-status" role="status"></p>
+            <div class="voice-actions">
+                <button type="button" id="voice-test">Test stem</button>
+                <button type="button" id="voice-clear">Sleutel wissen</button>
+                <button type="button" id="voice-save">Opslaan</button>
+                <button type="button" id="voice-close">Sluiten</button>
+            </div>
+        </form>
+    </dialog>
 
     <!-- Verborgen SVG Filters voor authentieke Perkament/Papyrus korrel & ruwe randen -->
     <svg width="0" height="0" class="hidden" aria-hidden="true">
@@ -1042,7 +1099,7 @@
             <div class="max-w-7xl mx-auto antique-panel rounded-xl px-3.5 py-2 flex flex-wrap items-center justify-between gap-2">
                 
                 <!-- Merknaam & Titel (op mobiel ruimte vrijhouden voor de drijvende knoppen rechtsboven) -->
-                <div class="brand-block flex items-center gap-3 pr-24 sm:pr-0">
+                <div class="brand-block flex items-center gap-3">
                     <div class="w-9 h-9 rounded-lg flex items-center justify-center bg-amber-950/80 border border-amber-600/40 text-amber-300 shadow-inner" title="Elohim-YHWH Bijbel Boekrol">
                         <!-- Boekrol Icoon -->
                         <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -3103,6 +3160,134 @@
                 return Math.max(0, fallback);
             }
 
+            /* ---------- ElevenLabs-stem (optioneel, sleutel alleen in deze browser) ---------- */
+            const EL_DEFAULT_VOICE = 'pNInz6obpgDQcLmHK2rE';   // Adam
+            const EL_MODEL = 'eleven_multilingual_v2';
+            const EL_TEST_TEXT = 'In den beginne schiep God de hemel en de aarde.';
+            const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
+            const elStore = {
+                get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+                set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* opslag niet beschikbaar */ } },
+                del(k) { try { localStorage.removeItem(k); } catch (e) { /* opslag niet beschikbaar */ } }
+            };
+            const elCfg = () => ({
+                key: (elStore.get('eleven-key', '') || '').trim(),
+                voice: (elStore.get('eleven-voice', '') || '').trim() || EL_DEFAULT_VOICE,
+                on: elStore.get('eleven-on', '1') !== '0'
+            });
+            let elFailed = false;       // bij een fout terugvallen op de browserstem tot de volgende start
+            let elRaf = 0;
+            const player = new Audio();
+            player.preservesPitch = true;
+            const elCache = new Map();
+            const useEleven = () => { const c = elCfg(); return !!(c.key && c.on && !elFailed); };
+
+            let toastTimer = 0;
+            function notify(msg) {
+                let t = document.getElementById('voice-toast');
+                if (!t) { t = document.createElement('div'); t.id = 'voice-toast'; t.setAttribute('role', 'status'); document.body.appendChild(t); }
+                t.textContent = msg;
+                t.hidden = false;
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => { t.hidden = true; }, 7000);
+            }
+
+            // Haalt spraak op bij ElevenLabs, inclusief de tijd van elk woord (voor de markering)
+            async function elFetch(text, cfg) {
+                const res = await fetch('https://api.elevenlabs.io/v1/text-to-speech/' + encodeURIComponent(cfg.voice) +
+                    '/with-timestamps?output_format=mp3_44100_64', {
+                    method: 'POST',
+                    headers: { 'xi-api-key': cfg.key, 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        text,
+                        model_id: EL_MODEL,
+                        voice_settings: { stability: 0.6, similarity_boost: 0.8, style: 0.2, use_speaker_boost: true }
+                    })
+                });
+                if (!res.ok) { const err = new Error('HTTP ' + res.status); err.status = res.status; throw err; }
+                const j = await res.json();
+                const bin = atob(j.audio_base64);
+                const bytes = new Uint8Array(bin.length);
+                for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+                const url = URL.createObjectURL(new Blob([bytes], { type: 'audio/mpeg' }));
+                const a = j.alignment || j.normalized_alignment;
+                const words = [];
+                if (a && a.characters && a.character_start_times_seconds) {
+                    for (let k = 0; k < a.characters.length; k++) {
+                        if (/\s/.test(a.characters[k])) continue;
+                        if (k === 0 || /\s/.test(a.characters[k - 1])) words.push({ t: a.character_start_times_seconds[k], idx: k });
+                    }
+                }
+                return { url, words };
+            }
+
+            function elGet(text, cfg) {
+                const key = cfg.voice + '|' + text;
+                if (!elCache.has(key)) {
+                    const p = elFetch(text, cfg);
+                    elCache.set(key, p);
+                    p.catch(() => elCache.delete(key));
+                    if (elCache.size > 30) {
+                        const oldest = elCache.keys().next().value;
+                        elCache.get(oldest).then(d => URL.revokeObjectURL(d.url), () => {});
+                        elCache.delete(oldest);
+                    }
+                }
+                return elCache.get(key);
+            }
+
+            function stopPlayer() {
+                cancelAnimationFrame(elRaf);
+                player.onended = null;
+                player.onerror = null;
+                try { player.pause(); } catch (e) { /* niets te pauzeren */ }
+            }
+
+            function elMessage(err) {
+                const s = err && err.status;
+                if (s === 401) return 'ElevenLabs: de sleutel is niet geldig. Het voorlezen gaat verder met de browserstem.';
+                if (s === 402 || s === 429) return 'ElevenLabs: tegoed of limiet bereikt. Het voorlezen gaat verder met de browserstem.';
+                return 'ElevenLabs is niet bereikbaar. Het voorlezen gaat verder met de browserstem.';
+            }
+
+            function elFallback(i, id, err) {
+                if (id !== runId || !isReading) return;
+                elFailed = true;
+                stopPlayer();
+                notify(elMessage(err));
+                speak(i, id);
+            }
+
+            async function speakEleven(i, id) {
+                const cfg = elCfg();
+                const seg = segments[i];
+                let data;
+                try {
+                    data = await elGet(seg.spoken, cfg);
+                } catch (e) { elFallback(i, id, e); return; }
+                if (id !== runId || !isReading) return;
+                if (segments[i + 1]) elGet(segments[i + 1].spoken, cfg).catch(() => {});   // alvast het volgende vers ophalen
+
+                stopPlayer();
+                player.src = data.url;
+                player.defaultPlaybackRate = rate;
+                player.playbackRate = rate;
+                let next = 0;
+                const tick = () => {
+                    if (id !== runId) return;
+                    const t = player.currentTime;
+                    let hit = -1;
+                    while (next < data.words.length && data.words[next].t <= t) hit = next++;
+                    if (hit >= 0) markWord(seg, { charIndex: data.words[hit].idx });
+                    elRaf = requestAnimationFrame(tick);
+                };
+                player.onended = () => { cancelAnimationFrame(elRaf); if (id === runId) speak(i + 1, id); };
+                player.onerror = () => { if (id === runId) elFallback(i, id, new Error('audio')); };
+                try { await player.play(); } catch (e) { elFallback(i, id, e); return; }
+                if (id !== runId) return;
+                elRaf = requestAnimationFrame(tick);
+            }
+
             /* ---------- Voorlezen ---------- */
 
             // Woordgrens van de stem: markeer dat woord en rol zo nodig mee
@@ -3127,6 +3312,8 @@
                 setActiveBlock(seg.block);
                 setActiveWord(null);
                 follow(seg.block, null);
+
+                if (useEleven()) { speakEleven(i, id); return; }
 
                 const u = new SpeechSynthesisUtterance(seg.spoken);
                 if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = 'nl-NL'; }
@@ -3157,6 +3344,9 @@
                 const first = firstVisibleIndex();
                 const id = ++runId;
                 isReading = true;
+                elFailed = false;
+                // Tijdens deze klik mag de speler alvast starten; latere stukken volgen dan ook op iPhone/Safari
+                if (useEleven()) { player.src = SILENT_WAV; player.play().catch(() => {}); }
                 lastUserAction = 0;
                 setUi(true);
 
@@ -3168,6 +3358,7 @@
             function stop() {
                 isReading = false;
                 runId++;
+                stopPlayer();
                 synth.cancel();
                 utterance = null;
                 segments = [];
@@ -3182,9 +3373,15 @@
                 try { localStorage.setItem('read-rate', String(rate)); } catch (e) { /* opslag niet beschikbaar */ }
                 showRate();
                 if (isReading) {
-                    const id = ++runId;
-                    synth.cancel();
-                    setTimeout(() => speak(currentIndex, id), 80);
+                    if (useEleven()) {
+                        // ElevenLabs: afspeelsnelheid past direct aan, zonder opnieuw te beginnen
+                        player.defaultPlaybackRate = rate;
+                        player.playbackRate = rate;
+                    } else {
+                        const id = ++runId;
+                        synth.cancel();
+                        setTimeout(() => speak(currentIndex, id), 80);
+                    }
                 }
             });
 
@@ -3202,8 +3399,64 @@
                 document.addEventListener(type, noteUserAction, { passive: true, capture: true });
             });
 
+
+            /* ---------- Stem-instellingen ---------- */
+            const dlg = document.getElementById('voice-dialog');
+            const voiceBtn = document.getElementById('read-voice-btn');
+            if (dlg && voiceBtn) {
+                const f = id => document.getElementById(id);
+                const status = msg => { f('voice-status').textContent = msg; };
+                const openDlg = () => {
+                    const c = elCfg();
+                    f('voice-key').value = c.key;
+                    f('voice-id').value = elStore.get('eleven-voice', '') || '';
+                    f('voice-on').checked = c.on;
+                    status(c.key ? '' : 'Nog geen sleutel ingevuld: de browserstem wordt gebruikt.');
+                    if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+                };
+                const closeDlg = () => { stopPlayer(); if (dlg.close) dlg.close(); else dlg.removeAttribute('open'); };
+                const save = () => {
+                    const key = f('voice-key').value.trim();
+                    if (key) elStore.set('eleven-key', key); else elStore.del('eleven-key');
+                    const vid = f('voice-id').value.trim();
+                    if (vid) elStore.set('eleven-voice', vid); else elStore.del('eleven-voice');
+                    elStore.set('eleven-on', f('voice-on').checked ? '1' : '0');
+                    elFailed = false;
+                    status(key && f('voice-on').checked ? 'Opgeslagen. Voorlezen gebruikt nu de ElevenLabs-stem.' : 'Opgeslagen. Voorlezen gebruikt de browserstem.');
+                };
+                dlg.addEventListener('close', stopPlayer);   // ook bij Esc de testklank stoppen
+                voiceBtn.addEventListener('click', openDlg);
+                f('voice-close').addEventListener('click', closeDlg);
+                f('voice-save').addEventListener('click', save);
+                f('voice-clear').addEventListener('click', () => {
+                    elStore.del('eleven-key');
+                    f('voice-key').value = '';
+                    elCache.clear();
+                    status('Sleutel gewist uit deze browser.');
+                });
+                f('voice-test').addEventListener('click', async () => {
+                    const cfg = { key: f('voice-key').value.trim(), voice: f('voice-id').value.trim() || EL_DEFAULT_VOICE };
+                    if (!cfg.key) { status('Vul eerst een API-sleutel in.'); return; }
+                    if (isReading) stop();
+                    status('Stem ophalen…');
+                    try {
+                        player.src = SILENT_WAV; player.play().catch(() => {});
+                        const d = await elFetch(EL_TEST_TEXT, cfg);
+                        stopPlayer();
+                        player.src = d.url;
+                        player.defaultPlaybackRate = rate;
+                        player.playbackRate = rate;
+                        await player.play();
+                        status('Klinkt het goed? Klik op Opslaan.');
+                    } catch (e) {
+                        status(e && e.status === 401 ? 'De sleutel is niet geldig.' :
+                               e && (e.status === 402 || e.status === 429) ? 'Tegoed of limiet bereikt.' : 'Geen verbinding met ElevenLabs.');
+                    }
+                });
+            }
+
             // Pagina verlaten of herladen: stem stoppen
-            window.addEventListener('pagehide', () => synth.cancel());
+            window.addEventListener('pagehide', () => { synth.cancel(); stopPlayer(); });
         })();
     </script>
 </body>
