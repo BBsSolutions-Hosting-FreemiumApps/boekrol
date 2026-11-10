@@ -1003,6 +1003,11 @@
             <span id="fullscreen-label" class="hidden lg:inline">Volledig scherm</span>
         </button>
         
+        <!-- Afspeelsnelheid voorlezen -->
+        <button id="read-speed-btn" type="button" class="gold-btn rounded-lg px-3 py-2 flex items-center gap-1 shadow-lg" title="Voorleessnelheid: 0,8 / 0,9 / 1,0 / 1,1" aria-label="Voorleessnelheid wisselen">
+            <span id="read-speed-label" class="font-semibold text-amber-300 tabular-nums">1,0×</span>
+        </button>
+
         <!-- Voorlees Knop -->
         <button id="read-aloud-btn" type="button" class="gold-btn rounded-lg px-3 py-2 flex items-center gap-2 shadow-lg" title="Voorlezen starten/stoppen" aria-label="Voorlezen starten of stoppen">
             <svg id="read-icon" class="w-5 h-5 text-amber-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -1525,7 +1530,7 @@
                     filter.Q.value = 1.8;
 
                     const gain = this.ctx.createGain();
-                    const vol = Math.min(0.038, Math.max(0.008, Math.abs(velocity) * 0.0012));
+                    const vol = Math.min(0.19, Math.max(0.04, Math.abs(velocity) * 0.006)); // 5x harder
                     gain.gain.setValueAtTime(vol, this.ctx.currentTime);
                     gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
 
@@ -1558,7 +1563,7 @@
                     osc.frequency.setValueAtTime(112, this.ctx.currentTime);
                     osc.frequency.exponentialRampToValueAtTime(42, this.ctx.currentTime + 0.14);
 
-                    gain.gain.setValueAtTime(0.11, this.ctx.currentTime);
+                    gain.gain.setValueAtTime(0.55, this.ctx.currentTime); // 5x harder
                     gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.15);
 
                     osc.connect(gain);
@@ -1625,7 +1630,11 @@
 
                 let savedLayout = null;
                 try { savedLayout = localStorage.getItem('scroll-layout'); } catch (e) { /* opslag niet beschikbaar */ }
-                this.setLayout(savedLayout === 'vertical' ? 'vertical' : 'horizontal', { keepPlace: false, save: false });
+                // Geen eigen keuze bewaard? Een telefoon (smal scherm met aanraking) opent verticaal
+                let isPhone = false;
+                try { isPhone = window.matchMedia('(max-width: 640px) and (pointer: coarse)').matches; } catch (e) { /* geen matchMedia */ }
+                const startVertical = savedLayout === 'vertical' || (savedLayout !== 'horizontal' && isPhone);
+                this.setLayout(startVertical ? 'vertical' : 'horizontal', { keepPlace: false, save: false });
 
                 this.loadSamplePassage('genesis1');
             }
@@ -2903,6 +2912,21 @@
             let activeBlock = null;
             let lastUserAction = 0;
             let voice = null;
+            let currentIndex = 0;
+
+            /* ---------- Afspeelsnelheid (0,8 / 0,9 / 1,0 / 1,1) ---------- */
+            const RATES = [0.8, 0.9, 1, 1.1];
+            const speedBtn = document.getElementById('read-speed-btn');
+            const speedLabel = document.getElementById('read-speed-label');
+            let rate = 1;
+            try {
+                const saved = parseFloat(localStorage.getItem('read-rate'));
+                if (RATES.indexOf(saved) >= 0) rate = saved;
+            } catch (e) { /* opslag niet beschikbaar */ }
+            const showRate = () => {
+                if (speedLabel) speedLabel.textContent = rate.toFixed(1).replace('.', ',') + '×';
+            };
+            showRate();
 
             /* ---------- Stem kiezen (bij voorkeur een lokale Nederlandse stem) ---------- */
             function pickVoice() {
@@ -3098,6 +3122,7 @@
                 if (id !== runId || !isReading) return;
                 if (i >= segments.length) { stop(); return; }
 
+                currentIndex = i;
                 const seg = segments[i];
                 setActiveBlock(seg.block);
                 setActiveWord(null);
@@ -3105,7 +3130,7 @@
 
                 const u = new SpeechSynthesisUtterance(seg.spoken);
                 if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = 'nl-NL'; }
-                u.rate = 1;
+                u.rate = rate;
                 u.pitch = 1;
 
                 u.onboundary = (e) => {
@@ -3150,6 +3175,18 @@
                 setActiveWord(null);
                 setUi(false);
             }
+
+            // Snelheid wisselen; tijdens het voorlezen gaat het huidige stuk direct door met de nieuwe snelheid
+            if (speedBtn) speedBtn.addEventListener('click', () => {
+                rate = RATES[(RATES.indexOf(rate) + 1) % RATES.length];
+                try { localStorage.setItem('read-rate', String(rate)); } catch (e) { /* opslag niet beschikbaar */ }
+                showRate();
+                if (isReading) {
+                    const id = ++runId;
+                    synth.cancel();
+                    setTimeout(() => speak(currentIndex, id), 80);
+                }
+            });
 
             readAloudBtn.addEventListener('click', () => {
                 if (isReading) stop(); else start();
