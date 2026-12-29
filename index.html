@@ -1171,8 +1171,9 @@
 
                     <!-- Donker/Licht modus toggle -->
                     <button id="theme-toggle" type="button" class="gold-btn rounded-lg px-2.5 py-1.5 flex items-center gap-1.5" title="Wissel tussen donkere en lichte modus">
+                        <!-- Donker = maan, licht = zon: de stand is ook zonder label te zien -->
                         <svg id="theme-icon-dark" class="w-4 h-4 text-amber-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
                         </svg>
                         <svg id="theme-icon-light" class="w-4 h-4 text-amber-400/60 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
@@ -1370,7 +1371,7 @@
                     </div>
                     <div>
                         <label for="custom-body" class="block text-amber-300/90 mb-1 font-medium">
-                            Plak uw tekst of HTML (woorden als <code class="text-amber-300">ELOHIM</code> en <code class="text-amber-300">YHWH</code> worden automatisch geaccentueerd):
+                            Plak uw tekst als platte tekst, één vers per regel (HTML wordt niet uitgevoerd; woorden als <code class="text-amber-300">ELOHIM</code> en <code class="text-amber-300">YHWH</code> worden automatisch geaccentueerd):
                         </label>
                         <textarea id="custom-body" rows="6" class="w-full rounded-lg bg-stone-950/90 border border-amber-700/50 p-3 text-amber-100 font-serif text-base focus:outline-none focus:border-amber-400">1 Mozes nu hoedde het kleinvee van zijn schoonvader Jethro, de priester van Midian; en hij dreef het vee achter de woestijn en kwam bij de berg van ELOHIM, de Horeb.
 2 Toen verscheen hem de Boodschapper van YHWH in een vuurvlam midden uit een braamstruik. Hij keek toe, en zie, de braamstruik stond in brand, maar de braamstruik werd niet verteerd.
@@ -1395,6 +1396,42 @@
          VANILLA JAVASCRIPT ENGINE VOOR FYSICA, GELUID & TEKST-INJECTIE
          ================================================================= -->
     <script>
+        /**
+         * Veilige browseropslag voor de boekrol.
+         * - Elke sleutel krijgt de prefix "boekrol:", zodat andere apps op hetzelfde adres
+         *   (github.io deelt opslag per organisatie) niet dezelfde sleutels raken.
+         * - Lezen en schrijven gooit nooit een fout: is de opslag geblokkeerd of vol, dan werkt
+         *   de boekrol gewoon door met de standaardwaarden.
+         */
+        const BoekrolStore = (() => {
+            const PREFIX = 'boekrol:';
+            const store = {
+                get(key, fallback = null) {
+                    try {
+                        const value = window.localStorage.getItem(PREFIX + key);
+                        return value === null ? fallback : value;
+                    } catch (e) { return fallback; }
+                },
+                set(key, value) {
+                    try { window.localStorage.setItem(PREFIX + key, String(value)); return true; } catch (e) { return false; }
+                },
+                del(key) {
+                    try { window.localStorage.removeItem(PREFIX + key); } catch (e) { /* opslag niet beschikbaar */ }
+                }
+            };
+            // Eenmalig: de ElevenLabs-instellingen van voor de prefix verhuizen, zodat de API-sleutel
+            // niet onder de oude, gedeelde naam in de browser achterblijft.
+            ['eleven-key', 'eleven-voice', 'eleven-on'].forEach((key) => {
+                try {
+                    const old = window.localStorage.getItem(key);
+                    if (old === null) return;
+                    if (window.localStorage.getItem(PREFIX + key) === null) window.localStorage.setItem(PREFIX + key, old);
+                    window.localStorage.removeItem(key);
+                } catch (e) { /* opslag niet beschikbaar */ }
+            });
+            return store;
+        })();
+
         /**
          * Voorbeeld-passages in de stijl van elohim-yhwh-bijbel.nl
          * Deze dienen als standaard demonstratie en kunnen via window.BibleScrollSimulator.setContent()
@@ -1695,8 +1732,7 @@
 
                 this.initEventListeners();
 
-                let savedLayout = null;
-                try { savedLayout = localStorage.getItem('scroll-layout'); } catch (e) { /* opslag niet beschikbaar */ }
+                const savedLayout = BoekrolStore.get('scroll-layout');
                 // Geen eigen keuze bewaard? Een telefoon (smal scherm met aanraking) opent verticaal
                 let isPhone = false;
                 try { isPhone = window.matchMedia('(max-width: 640px) and (pointer: coarse)').matches; } catch (e) { /* geen matchMedia */ }
@@ -1717,6 +1753,32 @@
             }
 
             /**
+             * Maakt platte tekst veilig voor plaatsing in de pagina: HTML wordt getoond, nooit uitgevoerd
+             */
+            escapeHtml(text) {
+                return String(text)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            /**
+             * Bouwt de HTML van één vers. Met sierletter wordt het eerste ZICHTBARE teken afgesplitst:
+             * openings-tags (zoals de markering van YHWH of ELOHIM) en entiteiten (&amp;) blijven heel,
+             * zodat er nooit midden in een tag wordt geknipt.
+             */
+            buildVerseHtml(num, formattedHtml, withDropCap = false) {
+                const numHtml = `<span class="verse-num">${num}</span>`;
+                const parts = withDropCap
+                    ? /^((?:<[^\/!][^>]*>)*)(&[a-zA-Z0-9#]+;|[^<])([\s\S]*)$/u.exec(formattedHtml)
+                    : null;
+                if (!parts) return `<p class="verse-block">${numHtml}${formattedHtml}</p>`;
+                return `<p class="verse-block"><span class="drop-cap">${parts[2]}</span>${numHtml}${parts[1]}${parts[3]}</p>`;
+            }
+
+            /**
              * Laadt een van de ingebouwde voorbeeldteksten
              */
             loadSamplePassage(key) {
@@ -1734,15 +1796,8 @@
                 passage.sections.forEach((sec, sIdx) => {
                     html += `<h3 class="section-heading">${sec.heading}</h3>`;
                     sec.verses.forEach((v, vIdx) => {
-                        let formattedText = this.highlightDivineNames(v.text);
                         // Geef het allereerste vers een sierlijke Middeleeuwse/Qumran initiaal (Drop Cap)
-                        if (sIdx === 0 && vIdx === 0) {
-                            const firstChar = formattedText.charAt(0);
-                            const restText = formattedText.slice(1);
-                            html += `<p class="verse-block"><span class="drop-cap">${firstChar}</span><span class="verse-num">${v.num}</span>${restText}</p>`;
-                        } else {
-                            html += `<p class="verse-block"><span class="verse-num">${v.num}</span>${formattedText}</p>`;
-                        }
+                        html += this.buildVerseHtml(v.num, this.highlightDivineNames(v.text), sIdx === 0 && vIdx === 0);
                     });
                 });
 
@@ -1897,7 +1952,7 @@
                 }
 
                 if (options.save !== false) {
-                    try { localStorage.setItem('scroll-layout', next); } catch (e) { /* opslag niet beschikbaar */ }
+                    BoekrolStore.set('scroll-layout', next);
                 }
 
                 requestAnimationFrame(() => {
@@ -2669,7 +2724,8 @@
                 document.getElementById('cancel-cms-btn').addEventListener('click', closeModal);
 
                 document.getElementById('apply-cms-btn').addEventListener('click', () => {
-                    const customTitle = document.getElementById('custom-title').value.trim() || 'Eigen Schriftgedeelte';
+                    // Platte tekst: titel en verzen worden ge-escaped, dus HTML wordt getoond maar nooit uitgevoerd
+                    const customTitle = this.escapeHtml(document.getElementById('custom-title').value.trim() || 'Eigen Schriftgedeelte');
                     const rawText = document.getElementById('custom-body').value.trim();
 
                     const lines = rawText.split(/\n+/).filter(Boolean);
@@ -2684,15 +2740,8 @@
                     lines.forEach((line, idx) => {
                         const match = line.match(/^(\d+)\s+(.*)$/);
                         const verseNum = match ? match[1] : (idx + 1);
-                        const verseContent = this.highlightDivineNames(match ? match[2] : line);
-
-                        if (idx === 0) {
-                            const firstChar = verseContent.charAt(0);
-                            const rest = verseContent.slice(1);
-                            customHtml += `<p class="verse-block"><span class="drop-cap">${firstChar}</span><span class="verse-num">${verseNum}</span>${rest}</p>`;
-                        } else {
-                            customHtml += `<p class="verse-block"><span class="verse-num">${verseNum}</span>${verseContent}</p>`;
-                        }
+                        const verseContent = this.highlightDivineNames(this.escapeHtml(match ? match[2] : line));
+                        customHtml += this.buildVerseHtml(verseNum, verseContent, idx === 0);
                     });
 
                     this.setContent(customHtml, { resetScroll: true });
@@ -2754,7 +2803,7 @@
             const htmlEl = document.documentElement;
 
             // Laad opgeslagen thema
-            const savedTheme = localStorage.getItem('theme') || 'dark';
+            const savedTheme = BoekrolStore.get('theme') === 'light' ? 'light' : 'dark';
             htmlEl.setAttribute('data-theme', savedTheme);
             updateThemeIcons(savedTheme);
 
@@ -2763,7 +2812,7 @@
                 const currentTheme = htmlEl.getAttribute('data-theme');
                 const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
                 htmlEl.setAttribute('data-theme', newTheme);
-                localStorage.setItem('theme', newTheme);
+                BoekrolStore.set('theme', newTheme);
                 updateThemeIcons(newTheme);
             });
 
@@ -2791,8 +2840,8 @@
             const scrollStage = document.querySelector('.scroll-stage');
 
             // Laad opgeslagen staat
-            const savedHeaderState = localStorage.getItem('header-hidden') || 'false';
-            const savedFooterState = localStorage.getItem('footer-hidden') || 'false';
+            const savedHeaderState = BoekrolStore.get('header-hidden', 'false');
+            const savedFooterState = BoekrolStore.get('footer-hidden', 'false');
             
             if (savedHeaderState === 'true') {
                 headerBar.classList.add('hidden');
@@ -2807,8 +2856,9 @@
             if (hideHeaderBtn) {
                 hideHeaderBtn.addEventListener('click', () => {
                     const isHidden = headerBar.classList.toggle('hidden');
-                    localStorage.setItem('header-hidden', isHidden);
+                    BoekrolStore.set('header-hidden', isHidden);
                     scrollStage.style.paddingTop = isHidden ? '0' : '';
+                    updateShowBarsButton();
                 });
             }
 
@@ -2816,7 +2866,7 @@
             if (hideFooterBtn) {
                 hideFooterBtn.addEventListener('click', () => {
                     const isHidden = footerBar.classList.toggle('hidden');
-                    localStorage.setItem('footer-hidden', isHidden);
+                    BoekrolStore.set('footer-hidden', isHidden);
                     scrollStage.style.paddingBottom = isHidden ? '0' : '';
                     updateShowBarsButton();
                 });
@@ -2850,8 +2900,8 @@
                     // Toon beide balken
                     headerBar.classList.remove('hidden');
                     footerBar.classList.remove('hidden');
-                    localStorage.setItem('header-hidden', 'false');
-                    localStorage.setItem('footer-hidden', 'false');
+                    BoekrolStore.set('header-hidden', 'false');
+                    BoekrolStore.set('footer-hidden', 'false');
                     scrollStage.style.paddingTop = '';
                     scrollStage.style.paddingBottom = '';
                     showBarsBtn.classList.add('hidden');
@@ -2986,10 +3036,8 @@
             const speedBtn = document.getElementById('read-speed-btn');
             const speedLabel = document.getElementById('read-speed-label');
             let rate = 1;
-            try {
-                const saved = parseFloat(localStorage.getItem('read-rate'));
-                if (RATES.indexOf(saved) >= 0) rate = saved;
-            } catch (e) { /* opslag niet beschikbaar */ }
+            const savedRate = parseFloat(BoekrolStore.get('read-rate'));
+            if (RATES.indexOf(savedRate) >= 0) rate = savedRate;
             const showRate = () => {
                 if (speedLabel) speedLabel.textContent = rate.toFixed(1).replace('.', ',') + '×';
             };
@@ -3176,11 +3224,7 @@
             const EL_MODEL = 'eleven_multilingual_v2';
             const EL_TEST_TEXT = 'In den beginne schiep God de hemel en de aarde.';
             const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
-            const elStore = {
-                get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
-                set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* opslag niet beschikbaar */ } },
-                del(k) { try { localStorage.removeItem(k); } catch (e) { /* opslag niet beschikbaar */ } }
-            };
+            const elStore = BoekrolStore;   // zelfde veilige opslag, dus ook met de prefix "boekrol:"
             const elCfg = () => ({
                 key: (elStore.get('eleven-key', '') || '').trim(),
                 voice: (() => {
@@ -3387,7 +3431,7 @@
             // Snelheid wisselen; tijdens het voorlezen gaat het huidige stuk direct door met de nieuwe snelheid
             if (speedBtn) speedBtn.addEventListener('click', () => {
                 rate = RATES[(RATES.indexOf(rate) + 1) % RATES.length];
-                try { localStorage.setItem('read-rate', String(rate)); } catch (e) { /* opslag niet beschikbaar */ }
+                BoekrolStore.set('read-rate', rate);
                 showRate();
                 if (isReading) {
                     if (useEleven()) {
