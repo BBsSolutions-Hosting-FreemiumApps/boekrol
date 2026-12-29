@@ -1021,6 +1021,430 @@
         #voice-toast { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:100; max-width:min(92vw,440px); background:#1c1410; color:#fde68a; border:1px solid #b8860b; border-radius:10px; padding:10px 14px; font-size:.9rem; box-shadow:0 10px 30px rgba(0,0,0,.6); }
 
         /* ==========================================
+           ULTRA FABLE
+           Uitstraling van een verlucht handschrift bij kaarslicht. Alleen vormgeving: dit blok
+           verfijnt de regels hierboven (typografie, ruimte, perkament, kaarslicht, states, mobiel)
+           en verandert niets aan de kolomindeling of de werking.
+           ========================================== */
+        :root {
+            --fable-gold: #e9c46a;
+            --fable-gold-deep: #c9973f;
+            --fable-vermilion: #9a2412;
+            --fable-sepia: #7a5230;
+            --ui-font: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+            --candle-x: 50%;
+            --candle-y: 34%;
+            --candle-glow: 0.45;   /* rustend kaarslicht; volgt de muis via JavaScript */
+        }
+
+        /* ---------- Typografie van de leestekst ---------- */
+        #bible-content {
+            font-variant-numeric: oldstyle-nums proportional-nums;
+            font-feature-settings: "kern", "liga", "clig";
+            font-kerning: normal;
+            text-rendering: optimizeLegibility;
+            text-wrap: pretty;
+            hyphenate-limit-chars: 7 3 3;
+        }
+        /* Smalle kolommen: links uitgelijnd, zodat er geen grote gaten tussen woorden vallen */
+        @media (max-width: 1023px) {
+            #bible-content { text-align: start; }
+        }
+
+        #bible-content .scroll-header-banner {
+            position: relative;
+            border-bottom: 0;
+            padding-bottom: 1.55rem;
+            margin-bottom: 1rem;
+        }
+        /* Sierlijn met ruitje onder de titel, in plaats van een dubbele streep */
+        #bible-content .scroll-header-banner::after {
+            content: "";
+            position: absolute;
+            left: 6%;
+            right: 6%;
+            bottom: 0.4rem;
+            height: 11px;
+            background:
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M6 .5l5.5 5.5L6 11.5.5 6z' fill='%239a2412'/%3E%3Cpath d='M6 3.4L8.6 6 6 8.6 3.4 6z' fill='%23e9c46a'/%3E%3C/svg%3E") center / 11px 11px no-repeat,
+                linear-gradient(90deg, transparent 0%, rgba(142, 96, 52, 0.7) 30%, rgba(142, 96, 52, 0.7) calc(50% - 13px), transparent calc(50% - 13px), transparent calc(50% + 13px), rgba(142, 96, 52, 0.7) calc(50% + 13px), rgba(142, 96, 52, 0.7) 70%, transparent 100%) center / 100% 1px no-repeat;
+        }
+        #bible-content .hebrew-crown {
+            letter-spacing: 0.14em;
+            margin-bottom: 0.35rem;
+            text-shadow: 0 1px 0 rgba(255, 242, 215, 0.55);
+        }
+        #bible-content .scroll-book-title {
+            font-size: 1.58rem;
+            letter-spacing: 0.07em;
+            line-height: 1.22;
+            text-wrap: balance;
+        }
+        #bible-content .scroll-book-subtitle {
+            margin-top: 0.45rem;
+            letter-spacing: 0.14em;
+            line-height: 1.6;
+            text-wrap: balance;
+        }
+
+        /* Tussenkopje als rubriek: gecentreerd tussen twee fijne lijnen */
+        #bible-content .section-heading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.7rem;
+            border-left: 0;
+            padding-left: 0;
+            margin: 1.5rem 0 0.75rem 0;
+            font-size: 0.98rem;
+            letter-spacing: 0.08em;
+            line-height: 1.45;
+            text-align: center;
+            text-wrap: balance;
+            hyphens: manual;
+        }
+        #bible-content .section-heading::before,
+        #bible-content .section-heading::after {
+            content: "";
+            flex: 1 1 1rem;
+            min-width: 0.9rem;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(154, 36, 18, 0.6));
+        }
+        #bible-content .section-heading::after {
+            background: linear-gradient(270deg, transparent, rgba(154, 36, 18, 0.6));
+        }
+
+        #bible-content p.verse-block { margin-bottom: 0.9rem; }
+        #bible-content .verse-num {
+            font-variant-numeric: lining-nums;
+            margin-right: 0.24rem;
+            color: var(--fable-vermilion);
+        }
+
+        /* Verluchte initiaal: gouden letter op een vermiljoen tegeltje, schaalt mee met A- / A+ */
+        #bible-content .drop-cap {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            float: left;
+            width: 1.42em;
+            height: 1.42em;
+            margin: 0.16em 0.26em 0 0;
+            padding: 0 0 0.04em 0;
+            font-size: 2.25em;
+            line-height: 1;
+            color: #f8e7b8;
+            background: radial-gradient(circle at 32% 24%, #b8371f 0%, #8a1f10 58%, #5e1309 100%);
+            border: 1px solid var(--fable-gold-deep);
+            border-radius: 3px;
+            box-shadow:
+                inset 0 0 0 2px #6b1509,
+                inset 0 0 0 3px rgba(233, 196, 106, 0.8),
+                0 2px 5px rgba(60, 28, 10, 0.4);
+            text-shadow: 0 1px 0 rgba(60, 10, 4, 0.9), 0 0 9px rgba(255, 214, 140, 0.4);
+        }
+        [dir="rtl"] #bible-content .drop-cap,
+        #bible-content[dir="rtl"] .drop-cap {   /* de richting staat op #bible-content zelf */
+            float: right;
+            margin: 0.16em 0 0 0.26em;
+            padding: 0 0 0.04em 0;
+        }
+        /* Een kort eerste vers houdt de initiaal bij zich: het volgende vers begint eronder */
+        #bible-content p.verse-block:has(> .drop-cap)::after {
+            content: "";
+            display: block;
+            clear: both;
+        }
+
+        /* Heilige namen: rubriekrood met een fijne gouden lijn, licht op bij aanwijzen */
+        #bible-content .divine-name {
+            padding: 0 0.05em;
+            background: none;
+            border-bottom: 0;
+            color: #8a1f10;
+            letter-spacing: 0.07em;
+            text-decoration: underline;
+            text-decoration-color: rgba(201, 151, 63, 0.8);
+            text-decoration-thickness: 1px;
+            text-underline-offset: 0.2em;
+            transition: color 0.25s ease, text-shadow 0.25s ease, text-decoration-color 0.25s ease;
+        }
+        @media (hover: hover) {
+            #bible-content .divine-name:hover {
+                color: #a8301c;
+                text-decoration-color: var(--fable-gold-deep);
+                text-shadow: 0 0 12px rgba(233, 196, 106, 0.95), 0 0 2px rgba(255, 236, 190, 0.9);
+            }
+        }
+
+        #bible-content .scroll-colophon {
+            margin-top: 2.2rem;
+            padding: 1.1rem 1rem 1rem;
+            border: 0;
+            border-top: 3px double rgba(142, 96, 52, 0.6);
+            border-bottom: 3px double rgba(142, 96, 52, 0.6);
+            border-radius: 0;
+            background: linear-gradient(180deg, rgba(168, 124, 68, 0.1), rgba(168, 124, 68, 0.04));
+            text-wrap: balance;
+            hyphens: manual;
+        }
+        #bible-content .scroll-colophon > div:first-child { font-size: 0.6em; letter-spacing: 0.16em; line-height: 1.5; }
+        #bible-content .scroll-colophon > div:last-child { font-size: 0.74em; line-height: 1.45; margin-top: 0.35rem; }
+
+        /* Nieuwe tekst verschijnt alsof de inkt zich zet (de tekst is direct leesbaar) */
+        #bible-content > * { animation: fableInk 0.5s ease-out both; }
+        @keyframes fableInk {
+            from { opacity: 0.4; }
+            to { opacity: 1; }
+        }
+
+        /* Voorlezen: het actieve vers ligt in het kaarslicht */
+        #bible-content .reading-now {
+            background-color: rgba(233, 196, 106, 0.4);
+            box-shadow: -0.4rem 0 0 rgba(233, 196, 106, 0.4), 0.4rem 0 0 rgba(233, 196, 106, 0.4), 0 0 22px 4px rgba(255, 214, 140, 0.35);
+            transition: background-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* ---------- Perkament en kaarslicht ---------- */
+        /* Korrel in één warme tint (geen gekleurde spikkels), zodat de tekst rustiger leest */
+        .parchment-grain-overlay {
+            opacity: 0.26;
+            filter: url(#ancient-parchment-filter) saturate(0.12) sepia(0.35);
+        }
+        /* Warme lichtvlek op het perkament: staat stil boven het midden en volgt de muis */
+        .parchment-sheet::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            z-index: 6;
+            pointer-events: none;
+            background: radial-gradient(circle 380px at var(--candle-x) var(--candle-y), rgba(255, 240, 200, 0.34) 0%, rgba(255, 220, 160, 0.14) 42%, transparent 72%);
+            opacity: var(--candle-glow);
+            transition: opacity 0.7s ease;
+        }
+        [data-theme="light"] .parchment-sheet::after { opacity: calc(var(--candle-glow) * 0.5); }
+        /* Rustiger, onregelmatiger flakkeren van het kaarslicht */
+        @keyframes candleFlicker {
+            0% { opacity: 0.86; }
+            18% { opacity: 1; }
+            31% { opacity: 0.9; }
+            47% { opacity: 0.98; }
+            62% { opacity: 0.84; }
+            80% { opacity: 1; }
+            100% { opacity: 0.92; }
+        }
+        .candle-ambient { animation-duration: 6.5s; }
+        /* Verticaal: het perkament loopt recht de stokken in, zonder donkere hapjes eronder */
+        html.vertical-mode .parchment-sheet { clip-path: none; }
+
+        /* ---------- Panelen en knoppen ---------- */
+        .control-strip { display: contents; }   /* op desktop tellen de knoppen gewoon mee in de bovenbalk */
+        .control-strip > * { flex-shrink: 0; }
+        .antique-panel {
+            background: linear-gradient(180deg, rgba(40, 25, 14, 0.96) 0%, rgba(20, 12, 7, 0.98) 100%);
+            border-color: rgba(201, 151, 63, 0.4);
+            box-shadow: 0 10px 28px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 226, 170, 0.16);
+            outline: 1px solid rgba(201, 151, 63, 0.13);   /* tweede, fijne goudlijn zoals op een boekband */
+            outline-offset: -5px;
+        }
+        .scriptorium-desk .header-controls,
+        .scriptorium-desk .footer-bar .antique-panel,
+        .floating-controls,
+        .voice-dialog,
+        #cms-modal,
+        #voice-toast {
+            font-family: var(--ui-font);
+            font-variant-numeric: lining-nums;   /* in de bediening gewone cijfers: een 1 moet op een 1 lijken */
+        }
+        .scriptorium-desk .gold-btn,
+        .floating-controls .gold-btn {
+            min-height: 2.25rem;
+            font-family: var(--ui-font);
+            font-size: 1.02rem;
+            font-weight: 600;
+            line-height: 1.15;
+            letter-spacing: 0.012em;
+            box-shadow: inset 0 1px 0 rgba(255, 226, 170, 0.1);
+            transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s ease, border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+        }
+        .scriptorium-desk #passage-select { font-size: 1.05rem; padding-right: 1.9rem; }
+        #read-speed-label { font-family: var(--ui-font); font-size: 1.02rem; font-variant-numeric: lining-nums tabular-nums; }
+        /* Formuliervelden erven de cijferstijl niet vanzelf */
+        .scriptorium-desk #passage-select,
+        #cms-modal input,
+        #cms-modal textarea,
+        .voice-dialog input,
+        .voice-dialog select { font-family: var(--ui-font); font-variant-numeric: lining-nums; }
+        #cms-modal input, #cms-modal textarea { font-size: 1.1rem; font-weight: 500; line-height: 1.45; }
+        .voice-dialog input[type="checkbox"] { accent-color: var(--fable-gold-deep); width: 1.1rem; height: 1.1rem; }
+        .voice-dialog #voice-status { font-size: 1rem; }
+        @media (hover: hover) {
+            .scriptorium-desk .gold-btn:hover,
+            .floating-controls .gold-btn:hover {
+                box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 226, 170, 0.24), 0 0 16px rgba(233, 196, 106, 0.16);
+            }
+        }
+        @media (hover: none) {
+            .gold-btn:hover { transform: none; }   /* geen blijvende zweefstand na een tik */
+        }
+        .scriptorium-desk .gold-btn:active,
+        .floating-controls .gold-btn:active {
+            transform: translateY(1px) scale(0.985);
+            box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
+        }
+        .gold-btn.active-mode,
+        .gold-btn[aria-pressed="true"] {
+            background: linear-gradient(180deg, #7c4d20 0%, #4d2e11 100%);
+            border-color: var(--fable-gold);
+            color: #fff7e6;
+            box-shadow: 0 0 14px rgba(233, 196, 106, 0.38), inset 0 1px 0 rgba(255, 236, 190, 0.3);
+        }
+        .gold-btn:disabled,
+        .voice-dialog button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            transform: none;
+        }
+        /* Toetsenbordfocus: duidelijke gouden ring op alles wat je kunt bedienen */
+        .gold-btn:focus-visible,
+        .scriptorium-desk #passage-select:focus-visible,
+        #progress-track:focus-visible,
+        #cms-modal input:focus-visible,
+        #cms-modal textarea:focus-visible,
+        .voice-dialog button:focus-visible,
+        .voice-dialog input:focus-visible,
+        .voice-dialog select:focus-visible {
+            outline: 2px solid var(--fable-gold);
+            outline-offset: 2px;
+            box-shadow: 0 0 0 5px rgba(233, 196, 106, 0.22);
+        }
+        #scroll-viewport:focus-visible {
+            outline: 2px solid rgba(154, 36, 18, 0.55);
+            outline-offset: -10px;
+        }
+
+        /* Kop van de bovenbalk */
+        .header-bar .brand-block h1 { text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6); }
+        @media (min-width: 640px) {
+            .header-bar .brand-block h1 { letter-spacing: 0.1em; }
+        }
+        .header-bar .brand-block p {
+            font-family: var(--ui-font);
+            font-style: italic;
+            font-size: 0.98rem;
+            line-height: 1.25;
+        }
+        .header-bar .brand-block h1 + span {
+            font-family: 'Cinzel', serif;
+            font-size: 0.62rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+        }
+
+        /* Voortgang: gouden draad met een zachte gloed */
+        .footer-bar #column-indicator,
+        .footer-bar #scroll-percentage,
+        .footer-bar #limit-toast { font-size: 0.92rem; font-style: italic; }
+        #progress-track { height: 0.6rem; }
+        #progress-bar { box-shadow: 0 0 9px rgba(233, 196, 106, 0.6); }
+        .footer-bar .nav-icon { width: 1.05rem; height: 1.05rem; color: var(--fable-gold); flex-shrink: 0; transition: transform 0.25s ease; }
+        html.vertical-mode .footer-bar .nav-icon { transform: rotate(90deg); }
+
+        /* Vensters en melding */
+        #cms-modal.flex > .antique-panel,
+        .voice-dialog[open] { animation: fableRise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+        #cms-modal { font-size: 1.05rem; }
+        #cms-modal label, #cms-modal p { font-size: 1.02rem; line-height: 1.4; }
+        #cms-modal h2 { font-size: 1.15rem; letter-spacing: 0.04em; text-wrap: balance; }
+        .voice-dialog label, .voice-dialog .voice-note, .voice-dialog .voice-hint { font-size: 1.02rem; line-height: 1.4; }
+        .voice-dialog .voice-warn { font-size: 0.98rem; line-height: 1.4; }
+        .voice-dialog h2 { font-family: 'Cinzel', serif; letter-spacing: 0.05em; }
+        .voice-dialog .voice-actions button { font-family: var(--ui-font); font-size: 1.05rem; font-weight: 600; min-height: 2.6rem; transition: background-color 0.2s ease, transform 0.18s ease; }
+        .voice-dialog .voice-actions button:active { transform: translateY(1px); }
+        /* Melding als een briefje van perkament */
+        #voice-toast {
+            padding: 0.7rem 1rem;
+            background: linear-gradient(180deg, #f7e8c6 0%, #ecd6a4 100%);
+            color: #3a2010;
+            border: 1px solid var(--fable-gold-deep);
+            border-radius: 6px;
+            font-family: var(--ui-font);
+            font-size: 1.08rem;
+            font-weight: 600;
+            line-height: 1.35;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6), inset 0 0 0 3px rgba(255, 248, 228, 0.55), inset 0 0 0 4px rgba(142, 96, 52, 0.35);
+            animation: fableRise 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+        }
+        @keyframes fableRise {
+            from { opacity: 0; translate: 0 10px; }
+            to { opacity: 1; translate: 0 0; }
+        }
+
+        /* ---------- Mobiel ---------- */
+        @media (pointer: coarse) {
+            /* Ruime tikvlakken */
+            .scriptorium-desk .gold-btn,
+            .floating-controls .gold-btn { min-height: 2.75rem; min-width: 2.75rem; justify-content: center; }
+        }
+        @media (max-width: 639px) {
+            /* Bovenbalk in drie compacte regels: titel, keuzelijst, één veegbare rij met knoppen */
+            .header-bar .antique-panel { padding: 0.5rem 0.6rem 0.55rem; gap: 0.45rem; }
+            .header-bar .brand-block { min-height: 2.75rem; padding-right: 11.6rem; }   /* ruimte voor de vier drijvende knoppen */
+            .header-bar .brand-block h1 { line-height: 1.2; }
+            .header-bar .header-controls { width: 100%; gap: 0.45rem; }
+            .header-bar #passage-select { flex: 1 1 100%; width: 100%; min-width: 0; text-overflow: ellipsis; }
+            .header-bar .control-strip {
+                display: flex;
+                flex: 1 1 100%;
+                min-width: 0;
+                align-items: center;
+                gap: 0.4rem;
+                overflow-x: auto;
+                scrollbar-width: none;
+                overscroll-behavior-x: contain;
+                padding: 3px 1.8rem 3px 3px;
+                margin: -3px;
+                -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 2.2rem), transparent);
+                mask-image: linear-gradient(90deg, #000 calc(100% - 2.2rem), transparent);
+            }
+            .header-bar .control-strip::-webkit-scrollbar { display: none; }
+            .header-bar .control-strip > * { flex-shrink: 0; }
+            /* Onderbalk: alle vijf knoppen op één regel, ook op een smalle telefoon */
+            .footer-bar .antique-panel { padding: 0.5rem 0.55rem; gap: 0.4rem 0.3rem; flex-wrap: wrap; }
+            .footer-bar .antique-panel > div:not(.order-first) { gap: 0.3rem; flex-wrap: nowrap; }
+            .footer-bar .gold-btn { padding-left: 0.5rem; padding-right: 0.5rem; font-size: 1rem; }
+
+            #bible-content .scroll-book-title { font-size: 1.3rem; }
+            #bible-content .section-heading { font-size: 0.9rem; gap: 0.5rem; }
+            #voice-toast { bottom: 5.4rem; font-size: 1.02rem; }
+        }
+        /* Heel smalle telefoon: de pijlen in de onderbalk zonder woord, zodat alles op één regel blijft */
+        @media (max-width: 380px) {
+            .footer-bar #prev-label,
+            .footer-bar #next-label { display: none; }
+        }
+        /* Tablet en smal venster: de drijvende knoppen rechtsboven mogen de titel niet bedekken */
+        @media (max-width: 1179px) {
+            .header-bar .brand-block p { display: none; }
+        }
+        @media (max-width: 1023px) {
+            .header-bar .brand-block h1 + span { display: none; }
+        }
+        /* Liggende telefoon: lage balken, zodat het perkament de hoogte krijgt */
+        @media (max-height: 520px) {
+            .scriptorium-desk .gold-btn,
+            .floating-controls .gold-btn { min-height: 2.4rem; min-width: 2.4rem; font-size: 0.98rem; }
+            .header-bar .antique-panel,
+            .footer-bar .antique-panel { padding-top: 0.3rem; padding-bottom: 0.3rem; outline-offset: -3px; }
+            .header-bar #passage-select { min-width: 11rem; }
+            #bible-content .hebrew-crown { font-size: 1.15rem; margin-bottom: 0.1rem; }
+            #bible-content .scroll-book-title { font-size: 1.2rem; }
+            #bible-content .scroll-header-banner { padding-bottom: 1.2rem; }
+            #voice-toast { bottom: 4.2rem; }
+        }
+
+        /* ==========================================
            MINDER BEWEGING
            Staat in het systeem "minder beweging" aan, dan vervallen animaties en overgangen
            (kaarslicht, vervagen, schuiven). Het rollen zelf springt dan direct: zie setTargetScroll().
@@ -1171,6 +1595,8 @@
                         <option value="johannes1">Johannes 1 — Het Woord (Logos) bij Elohim</option>
                     </select>
 
+                    <!-- Knoppenrij: op desktop onzichtbaar als groep (display: contents), op een telefoon één veegbare rij -->
+                    <div class="control-strip">
                     <!-- Leesrichting Knop (LTR vs RTL Hebreeuwse rolrichting) -->
                     <button id="direction-toggle" type="button" class="gold-btn rounded-lg px-2.5 py-1.5 flex items-center gap-1.5" title="Wissel tussen Westerse (Links-naar-Rechts) en Hebreeuwse (Rechts-naar-Links) rolrichting">
                         <span id="direction-label">Richting: L → R</span>
@@ -1226,6 +1652,7 @@
                         </svg>
                         <span class="hidden lg:inline">Verberg</span>
                     </button>
+                    </div>
                 </div>
             </div>
         </header>
@@ -1333,11 +1760,11 @@
                 <!-- Vorige / Begin Knoppen -->
                 <div class="flex items-center gap-1.5">
                     <button id="btn-scroll-start" type="button" class="gold-btn rounded-lg px-2.5 py-1.5 flex items-center gap-1" title="Rol helemaal naar het begin">
-                        <span>⏮</span>
+                        <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M11 19l-7-7 7-7M19 19l-7-7 7-7" /></svg>
                         <span class="hidden sm:inline">Begin</span>
                     </button>
                     <button id="btn-col-prev" type="button" class="gold-btn rounded-lg px-3 py-1.5 flex items-center gap-1 font-medium" title="Vorige kolom (Pijltje Links)">
-                        <span id="prev-arrow">◀</span>
+                        <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" /></svg>
                         <span id="prev-label">Kolom</span>
                     </button>
                 </div>
@@ -1360,11 +1787,11 @@
                 <div class="flex items-center gap-1.5">
                     <button id="btn-col-next" type="button" class="gold-btn rounded-lg px-3 py-1.5 flex items-center gap-1 font-medium" title="Volgende kolom (Pijltje Rechts)">
                         <span id="next-label">Kolom</span>
-                        <span id="next-arrow">▶</span>
+                        <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" /></svg>
                     </button>
                     <button id="btn-scroll-end" type="button" class="gold-btn rounded-lg px-2.5 py-1.5 flex items-center gap-1" title="Rol helemaal naar het einde">
                         <span class="hidden sm:inline">Einde</span>
-                        <span>⏭</span>
+                        <svg class="nav-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7" /></svg>
                     </button>
                     
                     <!-- Verberg Onderbalk Knop -->
@@ -1971,10 +2398,9 @@
                     if (el) el.textContent = text;
                 };
                 setText('layout-label', vertical ? '↕ Verticaal' : '↔ Horizontaal');
-                setText('prev-arrow', vertical ? '▲' : '◀');
+                // De pijlen zijn SVG-pictogrammen; ze draaien via CSS mee met html.vertical-mode
                 setText('prev-label', vertical ? 'Omhoog' : 'Kolom');
                 setText('next-label', vertical ? 'Omlaag' : 'Kolom');
-                setText('next-arrow', vertical ? '▼' : '▶');
                 const toggle = document.getElementById('layout-toggle');
                 if (toggle) {
                     toggle.classList.toggle('active-mode', vertical);
@@ -3589,6 +4015,40 @@
 
             // Pagina verlaten of herladen: stem stoppen
             window.addEventListener('pagehide', () => { synth.cancel(); stopPlayer(); });
+        })();
+
+        /* ==========================================
+           KAARSLICHT OP HET PERKAMENT (alleen vormgeving)
+           Een zachte lichtvlek volgt de muis over het perkament. Bij "minder beweging" en op
+           aanraakschermen blijft het licht stil boven het midden staan (zie --candle-glow in de CSS).
+           ========================================== */
+        (function() {
+            const sheet = document.getElementById('parchment-sheet');
+            if (!sheet || !window.matchMedia) return;
+            const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+            let frame = 0;
+            let x = 0;
+            let y = 0;
+            const paint = () => {
+                frame = 0;
+                sheet.style.setProperty('--candle-x', x + 'px');
+                sheet.style.setProperty('--candle-y', y + 'px');
+                sheet.style.setProperty('--candle-glow', '1');
+            };
+            const rest = () => {
+                if (frame) { cancelAnimationFrame(frame); frame = 0; }
+                sheet.style.removeProperty('--candle-x');
+                sheet.style.removeProperty('--candle-y');
+                sheet.style.removeProperty('--candle-glow');
+            };
+            sheet.addEventListener('pointermove', (e) => {
+                if (e.pointerType !== 'mouse' || calm.matches) return;
+                const box = sheet.getBoundingClientRect();
+                x = Math.round(e.clientX - box.left);
+                y = Math.round(e.clientY - box.top);
+                if (!frame) frame = requestAnimationFrame(paint);
+            }, { passive: true });
+            sheet.addEventListener('pointerleave', rest);
         })();
     </script>
 </body>
