@@ -2,8 +2,22 @@
 <html lang="nl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Digitale Oude Boekrol Simulator | Elohim-YHWH Bijbel</title>
+    <meta name="description" content="Lees Bijbelteksten als een oude boekrol: rol door het perkament, horizontaal in kolommen of verticaal, met voorleesfunctie en de namen ELOHIM en YHWH uitgelicht.">
+    <!-- Voorbeeld bij delen op sociale media (Open Graph). Let op: vaste adressen, aanpassen bij een eigen domein. -->
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="nl_NL">
+    <meta property="og:title" content="Digitale Oude Boekrol | Elohim-YHWH Bijbel">
+    <meta property="og:description" content="Lees Bijbelteksten als een oude boekrol, met voorleesfunctie en de namen ELOHIM en YHWH uitgelicht.">
+    <meta property="og:url" content="https://bbssolutions-hosting-freemiumapps.github.io/boekrol/">
+    <meta property="og:image" content="https://bbssolutions-hosting-freemiumapps.github.io/boekrol/og-image.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="De digitale boekrol: perkament tussen twee houten rolstokken met Genesis 1">
+    <meta name="twitter:card" content="summary_large_image">
+    <!-- Favicon: klein boekrol-icoon, ingebouwd zodat er geen los bestand nodig is -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%231c1410'/%3E%3Crect x='17' y='15' width='30' height='34' fill='%23f4e0b8'/%3E%3Cpath d='M24 25h16M24 32h16M24 39h11' stroke='%235b3a1a' stroke-width='3' stroke-linecap='round'/%3E%3Crect x='9' y='8' width='11' height='48' rx='5.5' fill='%23b8860b'/%3E%3Crect x='44' y='8' width='11' height='48' rx='5.5' fill='%23b8860b'/%3E%3C/svg%3E">
     <!-- Tailwind CSS voor ondersteunende UI en responsive controls -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Authentieke historische en Hebreeuws-geïnspireerde Google Fonts -->
@@ -729,7 +743,7 @@
 
         /* Horizontaal rollen: vegen wordt door JavaScript afgehandeld, zodat de rol per hele kolom vastklikt */
         .scroll-viewport {
-            touch-action: none;
+            touch-action: pinch-zoom;   /* vegen doet JavaScript; inzoomen met twee vingers blijft mogelijk */
             overscroll-behavior: contain;
         }
 
@@ -845,7 +859,7 @@
         html.vertical-mode .scroll-viewport {
             overflow-x: hidden;
             overflow-y: auto;
-            touch-action: pan-y;
+            touch-action: pan-y pinch-zoom;
             cursor: auto;
             padding-left: 3rem;
             padding-right: 3rem;
@@ -1005,6 +1019,21 @@
         .voice-dialog .voice-actions button:hover { background:#3d2a14; }
         .voice-dialog .voice-actions #voice-save { background:#b8860b; color:#1c1410; font-weight:700; }
         #voice-toast { position:fixed; left:50%; bottom:18px; transform:translateX(-50%); z-index:100; max-width:min(92vw,440px); background:#1c1410; color:#fde68a; border:1px solid #b8860b; border-radius:10px; padding:10px 14px; font-size:.9rem; box-shadow:0 10px 30px rgba(0,0,0,.6); }
+
+        /* ==========================================
+           MINDER BEWEGING
+           Staat in het systeem "minder beweging" aan, dan vervallen animaties en overgangen
+           (kaarslicht, vervagen, schuiven). Het rollen zelf springt dan direct: zie setTargetScroll().
+           ========================================== */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+            .candle-ambient { animation: none !important; }
+        }
     </style>
 </head>
 <body>
@@ -1159,14 +1188,15 @@
                     </div>
 
                     <!-- Geluidseffecten (Perkament ritselen & houten rol-tik) -->
-                    <button id="sound-toggle" type="button" class="gold-btn active-mode rounded-lg px-2.5 py-1.5 flex items-center gap-1.5" title="Perkament & Houten Roller geluidseffecten aan/uit">
-                        <svg id="sound-icon-on" class="w-4 h-4 text-amber-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <!-- Staat standaard uit: de bezoeker zet het geluid zelf aan -->
+                    <button id="sound-toggle" type="button" class="gold-btn rounded-lg px-2.5 py-1.5 flex items-center gap-1.5" title="Perkament & Houten Roller geluidseffecten aan/uit">
+                        <svg id="sound-icon-on" class="w-4 h-4 text-amber-300 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
                         </svg>
-                        <svg id="sound-icon-off" class="w-4 h-4 text-amber-400/60 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <svg id="sound-icon-off" class="w-4 h-4 text-amber-400/60" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
                         </svg>
-                        <span class="hidden lg:inline" id="sound-label">Geluid Aan</span>
+                        <span class="hidden lg:inline" id="sound-label">Gedempt</span>
                     </button>
 
                     <!-- Donker/Licht modus toggle -->
@@ -1589,7 +1619,7 @@
         class ScrollAudioEngine {
             constructor() {
                 this.ctx = null;
-                this.enabled = true;
+                this.enabled = false;   // standaard uit; aanzetten met de geluidsknop
                 this.lastRustleTime = 0;
                 this.lastLimitThudTime = 0;
             }
@@ -1634,7 +1664,7 @@
                     filter.Q.value = 1.8;
 
                     const gain = this.ctx.createGain();
-                    const vol = Math.min(0.19, Math.max(0.04, Math.abs(velocity) * 0.006)); // 5x harder
+                    const vol = Math.min(0.038, Math.max(0.008, Math.abs(velocity) * 0.0012));
                     gain.gain.setValueAtTime(vol, this.ctx.currentTime);
                     gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + duration);
 
@@ -1667,7 +1697,7 @@
                     osc.frequency.setValueAtTime(112, this.ctx.currentTime);
                     osc.frequency.exponentialRampToValueAtTime(42, this.ctx.currentTime + 0.14);
 
-                    gain.gain.setValueAtTime(0.55, this.ctx.currentTime); // 5x harder
+                    gain.gain.setValueAtTime(0.11, this.ctx.currentTime);
                     gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.15);
 
                     osc.connect(gain);
@@ -2280,6 +2310,15 @@
             }
 
             /**
+             * Systeeminstelling "minder beweging" (prefers-reduced-motion): dan rolt de boekrol niet vloeiend
+             */
+            prefersReducedMotion() {
+                try {
+                    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                } catch (e) { return false; }
+            }
+
+            /**
              * Stelt de doel-scrollpositie in en start de vloeiende interpolatie-loop
              */
             setTargetScroll(newTarget, smooth = true) {
@@ -2296,7 +2335,8 @@
 
                 this.targetScrollLeft = newTarget;
 
-                if (!smooth) {
+                // Zonder animatie, of het systeem vraagt om minder beweging: direct naar de plek springen
+                if (!smooth || this.prefersReducedMotion()) {
                     this.currentScrollLeft = newTarget;
                     this.writeScroll(newTarget);
                     this.updateScrollPhysics();
@@ -2723,6 +2763,14 @@
                 document.getElementById('close-cms-modal').addEventListener('click', closeModal);
                 document.getElementById('cancel-cms-btn').addEventListener('click', closeModal);
 
+                // Escape sluit het venster. In de vangfase, zodat dezelfde toets niet ook het volledige scherm verlaat.
+                document.addEventListener('keydown', (e) => {
+                    if (e.key !== 'Escape' || modal.classList.contains('hidden')) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    closeModal();
+                }, true);
+
                 document.getElementById('apply-cms-btn').addEventListener('click', () => {
                     // Platte tekst: titel en verzen worden ge-escaped, dus HTML wordt getoond maar nooit uitgevoerd
                     const customTitle = this.escapeHtml(document.getElementById('custom-title').value.trim() || 'Eigen Schriftgedeelte');
@@ -2733,7 +2781,7 @@
                         <header class="scroll-header-banner">
                             <span class="hebrew-crown">אֱלֹהִים • יְהוָה</span>
                             <h2 class="scroll-book-title">${customTitle}</h2>
-                            <div class="scroll-book-subtitle">Geïnjecteerd vanuit elohim-yhwh-bijbel.nl</div>
+                            <div class="scroll-book-subtitle">Eigen tekst</div>
                         </header>
                     `;
 
@@ -3364,6 +3412,16 @@
                 follow(seg.block, range);
             }
 
+            // Melding als de browserstem niet (verder) kan voorlezen
+            function speechMessage(e) {
+                const code = e && e.error;
+                if (code === 'interrupted' || code === 'canceled') return 'Het voorlezen is onderbroken. Klik op Voorlezen om verder te gaan.';
+                if (code === 'not-allowed') return 'De browser blokkeerde het voorlezen. Klik nog eens op Voorlezen.';
+                if (code === 'language-unavailable' || code === 'voice-unavailable') return 'Deze browser heeft geen Nederlandse voorleesstem. Installeer een Nederlandse stem of stel een ElevenLabs-stem in.';
+                if (code === 'network') return 'De voorleesstem heeft internet nodig en is nu niet bereikbaar. Probeer het later opnieuw.';
+                return 'De browserstem kon niet voorlezen' + (code ? ' (fout: ' + code + ')' : '') + '. Probeer het opnieuw of stel een ElevenLabs-stem in.';
+            }
+
             function speak(i, id) {
                 if (id !== runId || !isReading) return;
                 if (i >= segments.length) { stop(); return; }
@@ -3389,9 +3447,11 @@
                 u.onend = () => {
                     if (id === runId) speak(i + 1, id);
                 };
-                u.onerror = () => {
-                    // Onderbroken door iets anders of de stem werkt niet: netjes stoppen
-                    if (id === runId) stop();
+                u.onerror = (e) => {
+                    // Onderbroken door iets anders of de stem werkt niet: stoppen en zeggen waarom
+                    if (id !== runId) return;
+                    stop();
+                    notify(speechMessage(e));
                 };
 
                 utterance = u;
@@ -3400,7 +3460,7 @@
 
             function start() {
                 segments = buildSegments(getBlocks());
-                if (!segments.length) return;
+                if (!segments.length) { notify('Er is geen tekst om voor te lezen.'); return; }
 
                 const first = firstVisibleIndex();
                 const id = ++runId;
